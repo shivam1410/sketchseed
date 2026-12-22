@@ -166,6 +166,7 @@ private fun RoundForm(
     var skill by rememberSaveable { mutableStateOf(Skill.MIX) }
     var watchId by rememberSaveable { mutableStateOf<String?>(null) }
     var cue by rememberSaveable(initialCue) { mutableStateOf(initialCue) }
+    var showMore by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
 
     // Whatever suits the chosen skill first, then the user's own.
@@ -200,38 +201,45 @@ private fun RoundForm(
             )
         }
 
-        Spacer(Modifier.height(20.dp))
-        SectionHeader(stringResource(R.string.round_skill_header))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Skill.entries.forEach { option ->
-                FilterChip(
-                    selected = skill == option,
-                    onClick = { skill = option },
-                    label = { Text(stringResource(option.label)) },
-                )
+        // Folded away: the length is the only thing anyone has to decide to begin.
+        TextButton(onClick = { showMore = !showMore }) {
+            Text(stringResource(if (showMore) R.string.round_fewer_options else R.string.round_more_options))
+        }
+
+        if (showMore) {
+            Spacer(Modifier.height(8.dp))
+            SectionHeader(stringResource(R.string.round_skill_header))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Skill.entries.forEach { option ->
+                    FilterChip(
+                        selected = skill == option,
+                        onClick = { skill = option },
+                        label = { Text(stringResource(option.label)) },
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            SectionHeader(stringResource(R.string.round_cue_header))
+            OutlinedTextField(
+                value = cue,
+                onValueChange = { cue = it.take(Settings.MAX_CUE) },
+                placeholder = { Text(stringResource(R.string.round_cue_hint)) },
+                supportingText = { Text(stringResource(R.string.round_cue_why)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(Modifier.height(12.dp))
+            SectionHeader(stringResource(R.string.round_watch_header))
+            if (watch == null) {
+                TextButton(onClick = { picking = true }) { Text(stringResource(R.string.round_watch_pick)) }
+            } else {
+                TutorialRow(tutorial = watch, onOpen = { picking = true }, onRemove = { watchId = null })
             }
         }
 
-        Spacer(Modifier.height(20.dp))
-        SectionHeader(stringResource(R.string.round_cue_header))
-        OutlinedTextField(
-            value = cue,
-            onValueChange = { cue = it.take(Settings.MAX_CUE) },
-            placeholder = { Text(stringResource(R.string.round_cue_hint)) },
-            supportingText = { Text(stringResource(R.string.round_cue_why)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(Modifier.height(12.dp))
-        SectionHeader(stringResource(R.string.round_watch_header))
-        if (watch == null) {
-            TextButton(onClick = { picking = true }) { Text(stringResource(R.string.round_watch_pick)) }
-        } else {
-            TutorialRow(tutorial = watch, onOpen = { picking = true }, onRemove = { watchId = null })
-        }
-
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
         Button(
             onClick = { length?.let { onStart(RoundChoice(it, skill, watch, cue)) } },
             enabled = length != null,

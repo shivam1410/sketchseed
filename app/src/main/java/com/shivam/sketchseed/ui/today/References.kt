@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,8 +57,19 @@ fun ReferencesSection(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when {
-            state == null -> OutlinedButton(onClick = onLoad, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.references_show))
+            state == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    R.string.references_show to onLoad,
+                    R.string.references_web to onSearchWeb,
+                ).forEach { (label, onClick) ->
+                    OutlinedButton(
+                        onClick = onClick,
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(label), textAlign = TextAlign.Center)
+                    }
+                }
             }
 
             state.loading -> CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))

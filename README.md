@@ -9,7 +9,7 @@ kills the habit. It says *"here's today's sketch"* and gets out of the way.
 <p align="center">
   <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the sketch number, one prompt, an exercise to draw it with, and a two-minute timer">
   <img src="docs/screenshots/02-journey.png" width="30%" alt="Journey: how many sketches and rounds so far, over a grid of everything drawn">
-  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a round: how long, what to practise, and what to draw right after">
+  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a round: how long, and a Start button">
 </p>
 <p align="center">
   <em>Today · Journey · Choosing a round</em>
@@ -76,7 +76,7 @@ with the title, author and licence under each. *Hide and draw from memory* puts 
 
 It searches for photographs rather than drawings: the practice is in looking at the thing and
 not in copying someone else's lines. Only the subject is sent, with no key and no account.
-Pinterest and Google Images are still one tap further on.
+Pinterest and Google Images are one tap away, right beside it.
 
 ## Saving tutorials from YouTube
 

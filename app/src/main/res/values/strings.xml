@@ -194,6 +194,8 @@
     </plurals>
     <string name="round_days_custom">Custom</string>
     <string name="round_days_custom_label">Days, up to %1$d</string>
+    <string name="round_more_options">More options</string>
+    <string name="round_fewer_options">Fewer options</string>
     <string name="round_skill_header">Practise</string>
     <string name="round_cue_header">I\'ll draw right after…</string>
     <string name="round_cue_hint">dinner, chai, brushing my teeth</string>
@@ -262,7 +264,7 @@
     <string name="redraw_now">Now</string>
 
     <!-- Reference photos -->
-    <string name="references_show">No real one nearby? See photos</string>
+    <string name="references_show">See photos</string>
     <string name="references_photo">Photo %1$d of %2$d: %3$s</string>
     <string name="references_credit">“%1$s” by %2$s · %3$s · Openverse</string>
     <string name="references_hide">Hide and draw from memory</string>
@@ -270,7 +272,7 @@
     <string name="references_none">No photos found for this one.</string>
     <string name="references_failed">Couldn\'t load photos.</string>
     <string name="references_retry">Try again</string>
-    <string name="references_web">Search the web instead</string>
+    <string name="references_web">Pinterest / Google</string>
 
     <string name="journey_stat_sketches">Sketches</string>
     <string name="journey_stat_rounds">Rounds</string>
