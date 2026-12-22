@@ -16,7 +16,6 @@ import com.shivam.sketchseed.backup.AutoBackupScheduler
 import com.shivam.sketchseed.backup.BackupOutcome
 import com.shivam.sketchseed.data.PhotoUsage
 import com.shivam.sketchseed.data.Settings
-import com.shivam.sketchseed.notify.ReminderSlot
 import java.time.LocalTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -114,23 +113,16 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    /**
-     * Moves a reminder, then re-queues everything.
-     *
-     * All three are rescheduled rather than just the one changed: the work is
-     * unique per slot so re-queueing the others is free, and it avoids a second
-     * code path that could drift from the first.
-     */
-    fun setReminderTime(slot: ReminderSlot, at: LocalTime) {
+    fun setReminderTime(at: LocalTime) {
         viewModelScope.launch {
-            when (slot) {
-                ReminderSlot.MORNING -> container.settingsRepository.setMorningReminder(at)
-                ReminderSlot.EVENING -> container.settingsRepository.setEveningReminder(at)
-                ReminderSlot.NIGHT -> container.settingsRepository.setNightReminder(at)
-            }
+            container.settingsRepository.setReminderTime(at)
             val settings = container.settingsRepository.settings.first()
             if (settings.remindersEnabled) container.reminders.schedule(settings)
         }
+    }
+
+    fun setReminderCue(cue: String) {
+        viewModelScope.launch { container.settingsRepository.setReminderCue(cue) }
     }
 
     /** Re-read on resume, since the user may have changed it in system settings. */
@@ -248,20 +240,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     // ── Journey ──────────────────────────────────────────────────────────────
 
-    /**
-     * Wipes the journey and starts again at day 1 today.
-     *
-     * Re-anchoring the start date is what makes this a genuine restart. Without
-     * it the records would clear but the calendar would not, leaving someone who
-     * reset on day 40 staring at day 40 with 39 days to catch up.
-     */
+    /** Wipes every sketch and round. Saved tutorials stay: they are not progress. */
     fun resetJourney() {
         viewModelScope.launch {
             busy.value = true
             try {
                 container.journeyRepository.reset()
                 container.photoStore.clear()
-                container.settingsRepository.setStartDateOverride(container.today())
                 usage.value = container.photoStore.usage()
             } finally {
                 busy.value = false

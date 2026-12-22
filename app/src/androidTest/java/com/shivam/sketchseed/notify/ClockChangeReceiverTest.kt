@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkManager
 import com.shivam.sketchseed.data.Settings
 import java.time.LocalDateTime
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -36,8 +37,8 @@ class ClockChangeReceiverTest {
         reminders.cancel()
     }
 
-    private fun liveWork(slot: ReminderSlot) =
-        work.getWorkInfosForUniqueWork(slot.workName).get()
+    private fun liveWork() =
+        work.getWorkInfosForUniqueWork(SketchReminders.WORK_NAME).get()
             .filterNot { it.state.isFinished }
             .single()
 
@@ -48,66 +49,58 @@ class ClockChangeReceiverTest {
      * *same* wall-clock target, so with the timezone unchanged the fire moment must
      * not move — that invariance is the fix working, not evidence of a no-op.
      */
-    private fun idOf(slot: ReminderSlot) = liveWork(slot).id
+    private fun id() = liveWork().id
 
-    private fun nextRunOf(slot: ReminderSlot) = liveWork(slot).nextScheduleTimeMillis
+    private fun nextRun() = liveWork().nextScheduleTimeMillis
 
     private fun deliver(action: String) =
         ClockChangeReceiver().onReceive(context, Intent(action))
 
     @Test
-    fun aTimezoneChangeReEnqueuesEverySlot() {
+    fun aTimezoneChangeReEnqueuesTheReminder() {
         reminders.schedule(Settings(), LocalDateTime.now())
-        val idsBefore = ReminderSlot.entries.associateWith(::idOf)
-        val runsBefore = ReminderSlot.entries.associateWith(::nextRunOf)
+        val before = id()
+        val runBefore = nextRun()
         Thread.sleep(GAP_MS)
 
         deliver(Intent.ACTION_TIMEZONE_CHANGED)
 
         // onReceive hands off to a coroutine, so wait for the effect.
-        assertTrue("nothing was re-enqueued within $SETTLE_MS ms", awaitReEnqueue(idsBefore))
+        assertTrue("nothing was re-enqueued within $SETTLE_MS ms", awaitReEnqueue(before))
 
-        ReminderSlot.entries.forEach { slot ->
-            assertTrue("$slot was not re-enqueued", idOf(slot) != idsBefore[slot])
-            // Same target, freshly anchored: the delay shrank by exactly the time
-            // that passed, so the moment it fires is unchanged.
-            assertTrue(
-                "$slot drifted off its wall-clock target",
-                Math.abs(nextRunOf(slot) - (runsBefore[slot] ?: 0L)) < TOLERANCE_MS,
-            )
-        }
+        // Same target, freshly anchored: the delay shrank by exactly the time that
+        // passed, so the moment it fires is unchanged.
+        assertTrue("drifted off its target", Math.abs(nextRun() - runBefore) < TOLERANCE_MS)
     }
 
     @Test
     fun aManualClockChangeAlsoReEnqueues() {
         reminders.schedule(Settings(), LocalDateTime.now())
-        val idsBefore = ReminderSlot.entries.associateWith(::idOf)
+        val before = id()
         Thread.sleep(GAP_MS)
 
         deliver(Intent.ACTION_TIME_CHANGED)
 
-        assertTrue("a manual clock set must re-anchor too", awaitReEnqueue(idsBefore))
+        assertTrue("a manual clock set must re-anchor too", awaitReEnqueue(before))
     }
 
     @Test
     fun anUnrelatedBroadcastIsIgnored() {
         reminders.schedule(Settings(), LocalDateTime.now())
-        val idsBefore = ReminderSlot.entries.associateWith(::idOf)
+        val before = id()
         Thread.sleep(GAP_MS)
 
         deliver(Intent.ACTION_BATTERY_LOW)
         Thread.sleep(SETTLE_MS)
 
-        ReminderSlot.entries.forEach { slot ->
-            assertEquals("$slot must be untouched", idsBefore[slot], idOf(slot))
-        }
+        assertEquals("the reminder must be untouched", before, id())
     }
 
     /** Polls rather than sleeping blind, so a fast machine is not punished. */
-    private fun awaitReEnqueue(before: Map<ReminderSlot, *>): Boolean {
+    private fun awaitReEnqueue(before: UUID): Boolean {
         val deadline = System.currentTimeMillis() + SETTLE_MS
         while (System.currentTimeMillis() < deadline) {
-            if (ReminderSlot.entries.all { idOf(it) != before[it] }) return true
+            if (id() != before) return true
             Thread.sleep(200)
         }
         return false

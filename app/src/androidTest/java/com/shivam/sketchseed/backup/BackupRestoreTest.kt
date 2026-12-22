@@ -15,6 +15,10 @@ import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
 import com.shivam.sketchseed.domain.model.ExtraSketch
+import com.shivam.sketchseed.domain.model.Skill
+import com.shivam.sketchseed.tutorials.Tutorial
+import com.shivam.sketchseed.tutorials.TutorialKind
+import com.shivam.sketchseed.tutorials.TutorialRepository
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
@@ -48,6 +52,7 @@ class BackupRestoreTest {
     private lateinit var dataStore: DataStore<Preferences>
     private lateinit var journey: JourneyRepository
     private lateinit var photos: PhotoStore
+    private lateinit var tutorials: TutorialRepository
     private lateinit var repository: BackupRepository
     private lateinit var prefsFile: File
     private val scratch = mutableListOf<File>()
@@ -61,12 +66,14 @@ class BackupRestoreTest {
 
         journey = JourneyRepository(dataStore)
         photos = PhotoStore(context)
+        tutorials = TutorialRepository(dataStore)
         repository = BackupRepository(
             context = context,
             journeyRepository = journey,
             promptRepository = PromptRepository(context),
             photoStore = photos,
             settingsRepository = SettingsRepository(dataStore),
+            tutorialRepository = tutorials,
             drive = DriveClient(),
             appVersion = "test",
         )
@@ -101,6 +108,32 @@ class BackupRestoreTest {
         // before it — see DrawingDay, which turns days over at 6am.
         journey.complete(prompt, DAY_ONE.plusDays(day.toLong()).atTime(12, 0), fileName)
         return fileName
+    }
+
+    @Test
+    fun savedTutorialsSurviveAnExportAndImportRoundTrip() = runTest {
+        val saved = Tutorial(TutorialKind.VIDEO, "dQw4w9WgXcQ", title = "Boxes")
+        tutorials.add(saved)
+        val archive = tempFile("tutorials.zip")
+        repository.exportTo(Uri.fromFile(archive))
+        tutorials.remove(saved.id)
+
+        repository.importFrom(Uri.fromFile(archive))
+
+        assertEquals(listOf(saved), tutorials.tutorials.first())
+    }
+
+    @Test
+    fun roundsSurviveAnExportAndReplaceWhateverWasThere() = runTest {
+        journey.startRound(7, Skill.SHADING, DAY_ONE)
+        val saved = journey.rounds.first()
+        val archive = tempFile("rounds.zip")
+        repository.exportTo(Uri.fromFile(archive))
+        journey.startRound(30, Skill.LINES, DAY_ONE.plusDays(7))
+
+        repository.importFrom(Uri.fromFile(archive))
+
+        assertEquals(saved, journey.rounds.first())
     }
 
     @Test

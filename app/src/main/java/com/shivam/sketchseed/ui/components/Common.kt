@@ -41,7 +41,7 @@ fun DifficultyChip(difficulty: Difficulty, modifier: Modifier = Modifier) {
     )
 }
 
-/** A label above a number, used for the streak / progress row. */
+/** A label above a number, used for the counts on Journey. */
 @Composable
 fun StatPill(
     label: String,

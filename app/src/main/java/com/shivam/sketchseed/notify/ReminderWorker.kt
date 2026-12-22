@@ -3,11 +3,10 @@ package com.shivam.sketchseed.notify
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
-import androidx.work.Data
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
 import com.shivam.sketchseed.SketchSeedApplication
-import com.shivam.sketchseed.domain.model.JourneyProgress
+import com.shivam.sketchseed.domain.DailyPrompt
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -37,51 +36,40 @@ class ReminderWorker(
 
         // A held-back job runs at the next opportunity, which is usually the moment
         // the app is opened — so without this the user taps the icon and is handed a
-        // reminder for a slot hours gone. Better to say nothing than the wrong thing.
-        val slot = slot()
-        val at = slot.timeIn(settings)
-        if (ReminderSlot.isStale(at, container.now())) {
-            Log.i(TAG, "$slot is ${ReminderSlot.drift(at, container.now()).toMinutes()}min off $at; skipping")
+        // reminder for a time hours gone. Better to say nothing than the wrong thing.
+        val at = settings.reminderTime
+        if (ReminderTime.isStale(at, container.now())) {
+            Log.i(TAG, "${ReminderTime.drift(at, container.now()).toMinutes()}min off $at; skipping")
             return Result.success()
         }
 
-        val pack = try {
-            container.promptRepository.pack()
-        } catch (e: Exception) {
-            Log.e(TAG, "Prompt pack unreadable; nothing to remind about", e)
-            return Result.failure()
+        val today = container.today()
+        val records = container.journeyRepository.records.first()
+        val round = container.journeyRepository.rounds.first().lastOrNull()
+
+        when {
+            round == null || records.any { it.completedOn == today } -> container.reminders.clear()
+
+            round.isActive(today) -> {
+                val pack = try {
+                    container.promptRepository.pack()
+                } catch (e: IOException) {
+                    Log.e(TAG, "Prompt pack unreadable; nothing to remind about", e)
+                    return Result.failure()
+                }
+                val daily = DailyPrompt.of(round, records, pack.prompts, today)
+                container.reminders.showPrompt(daily.prompt.text, settings.reminderCue)
+            }
+
+            // Once, the day after it ran out. Not again: a finished round is not a debt.
+            !round.stopped && today == round.lastDay.plusDays(1) -> container.reminders.showRoundOver()
+
+            else -> container.reminders.clear()
         }
-
-        val progress = JourneyProgress.from(
-            records = container.journeyRepository.records.first(),
-            totalDays = pack.totalDays,
-            startDate = settings.startDate(pack.startDate),
-            today = container.today(),
-        )
-
-        // Covers every "nothing to nudge about" case in one question: already
-        // drawn today, the hundred finished, the window closed, or not started.
-        if (!progress.canDrawToday) {
-            container.reminders.clear()
-            return Result.success()
-        }
-
-        val day = progress.currentDay ?: return Result.success()
-        val prompt = pack.promptFor(day) ?: return Result.success()
-
-        container.reminders.show(day = day, promptText = prompt.text, slot = slot)
         return Result.success()
     }
 
-    private fun slot(): ReminderSlot =
-        inputData.getString(KEY_SLOT)
-            ?.let { name -> ReminderSlot.entries.firstOrNull { it.name == name } }
-            ?: ReminderSlot.MORNING
-
-    companion object {
-        private const val TAG = "ReminderWorker"
-        private const val KEY_SLOT = "slot"
-
-        fun inputFor(slot: ReminderSlot): Data = workDataOf(KEY_SLOT to slot.name)
+    private companion object {
+        const val TAG = "ReminderWorker"
     }
 }

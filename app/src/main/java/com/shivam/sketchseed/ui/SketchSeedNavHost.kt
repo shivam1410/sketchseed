@@ -11,12 +11,14 @@ import com.shivam.sketchseed.ui.daydetail.DayDetailViewModel
 import com.shivam.sketchseed.ui.journey.JourneyScreen
 import com.shivam.sketchseed.ui.settings.SettingsScreen
 import com.shivam.sketchseed.ui.today.TodayScreen
+import com.shivam.sketchseed.ui.tutorials.TutorialsScreen
 import java.io.File
 
 private object Routes {
     const val TODAY = "today"
     const val JOURNEY = "journey"
     const val SETTINGS = "settings"
+    const val TUTORIALS = "tutorials"
     const val DAY = "day"
     const val DAY_PATTERN = "$DAY/{${DayDetailViewModel.ARG_DAY}}"
 
@@ -31,6 +33,7 @@ fun SketchSeedNavHost(resolvePhoto: (String) -> File?) {
         composable(Routes.TODAY) {
             TodayScreen(
                 onOpenJourney = { navController.navigate(Routes.JOURNEY) },
+                onOpenTutorials = { navController.navigate(Routes.TUTORIALS) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenDay = { navController.navigate(Routes.day(it)) },
                 resolvePhoto = resolvePhoto,
@@ -47,6 +50,10 @@ fun SketchSeedNavHost(resolvePhoto: (String) -> File?) {
 
         composable(Routes.SETTINGS) {
             SettingsScreen(onBack = navController::popBackStack)
+        }
+
+        composable(Routes.TUTORIALS) {
+            TutorialsScreen(onBack = navController::popBackStack)
         }
 
         composable(

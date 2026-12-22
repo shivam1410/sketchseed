@@ -3,7 +3,6 @@ package com.shivam.sketchseed.ui.today
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,27 +10,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,35 +46,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.DayRecord
-import com.shivam.sketchseed.domain.model.JourneyProgress
-import com.shivam.sketchseed.domain.model.Prompt
-import com.shivam.sketchseed.ui.components.DifficultyChip
+import com.shivam.sketchseed.ui.capture.rememberSketchCaptureSheet
+import com.shivam.sketchseed.ui.components.ThenAndNow
 import com.shivam.sketchseed.ui.extras.ExtraComposer
 import com.shivam.sketchseed.ui.extras.ExtraSketchesSection
-import com.shivam.sketchseed.ui.capture.rememberSketchCaptureSheet
+import com.shivam.sketchseed.ui.round.ChooseRoundBlock
 import com.shivam.sketchseed.ui.search.ReferenceSearch
-import com.shivam.sketchseed.ui.theme.OverlineStyle
 import java.io.File
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
-
-private val LONG_DATE: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(
     onOpenJourney: () -> Unit,
+    onOpenTutorials: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDay: (Int) -> Unit,
     resolvePhoto: (String) -> File?,
@@ -105,12 +95,19 @@ fun TodayScreen(
     }
 
     var searchFor by remember { mutableStateOf<String?>(null) }
+    var stopping by remember { mutableStateOf(false) }
     val noBrowserMessage = stringResource(R.string.no_browser_found)
     val captureFailedMessage = stringResource(R.string.capture_failed)
     val addPhoto = rememberSketchCaptureSheet(
         onCaptured = viewModel::onSketchCaptured,
         onFailed = { scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) } },
     )
+
+    val openLink: (String) -> Unit = { url ->
+        if (!ReferenceSearch.open(context, url.toUri())) {
+            scope.launch { snackbarHostState.showSnackbar(noBrowserMessage) }
+        }
+    }
 
     val extraDraft by viewModel.extras.draft.collectAsStateWithLifecycle()
     val addExtraPhoto = rememberSketchCaptureSheet(
@@ -128,6 +125,12 @@ fun TodayScreen(
                         Icon(
                             Icons.Outlined.GridView,
                             contentDescription = stringResource(R.string.journey_title),
+                        )
+                    }
+                    IconButton(onClick = onOpenTutorials) {
+                        Icon(
+                            Icons.Outlined.VideoLibrary,
+                            contentDescription = stringResource(R.string.tutorials_title),
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
@@ -151,26 +154,38 @@ fun TodayScreen(
             when (val mode = state.mode) {
                 TodayMode.Loading -> LoadingBlock()
 
-                is TodayMode.NotStarted -> MessageBlock(
-                    title = stringResource(R.string.not_started_title),
-                    body = stringResource(
-                        R.string.not_started_body,
-                        mode.startDate.format(LONG_DATE),
-                    ),
+                is TodayMode.Choose -> ChooseRoundBlock(
+                    mode = mode,
+                    starters = state.starters,
+                    saved = state.saved,
+                    initialCue = state.reminderCue,
+                    resolvePhoto = resolvePhoto,
+                    onOpenSketch = onOpenDay,
+                    onStart = viewModel::startRound,
                 )
 
                 is TodayMode.Draw -> DrawBlock(
-                    prompt = mode.prompt,
-                    progress = state.progress,
+                    mode = mode,
                     savingPhoto = state.savingPhoto,
-                    onFindReferences = { searchFor = mode.prompt.text },
+                    references = {
+                        ReferencesSection(
+                            subject = mode.daily.prompt.text,
+                            state = state.references,
+                            onLoad = viewModel::loadReferences,
+                            onSearchWeb = { searchFor = mode.daily.prompt.text },
+                            onOpenPage = openLink,
+                        )
+                    },
+                    onShuffle = viewModel::shuffle,
+                    onWatch = { openLink(it.url) },
                     onMarkDone = viewModel::markDone,
                     onAddPhoto = addPhoto,
+                    onStopRound = { stopping = true },
                 )
 
                 is TodayMode.Rest -> RestBlock(
                     finished = mode.finished,
-                    nextDay = mode.nextDay,
+                    earlierPhoto = mode.earlier?.photoFileName?.let(resolvePhoto),
                     savingPhoto = state.savingPhoto,
                     photo = mode.finished.photoFileName?.let(resolvePhoto),
                     resolvePhoto = resolvePhoto,
@@ -183,21 +198,6 @@ fun TodayScreen(
                             ?.let(viewModel.extras::remove)
                     },
                 )
-
-                is TodayMode.WindowClosed -> MessageBlock(
-                    title = stringResource(R.string.window_closed_title),
-                    body = stringResource(R.string.window_closed_body, mode.completed),
-                )
-
-                TodayMode.Finished -> FinishedBlock(
-                    completed = state.progress?.completedCount ?: 0,
-                    onOpenJourney = onOpenJourney,
-                )
-            }
-
-            if (state.missedCount > 0 && state.mode !is TodayMode.Loading) {
-                Spacer(Modifier.height(20.dp))
-                CatchUpLink(count = state.missedCount, onClick = onOpenJourney)
             }
 
             Spacer(Modifier.height(40.dp))
@@ -212,6 +212,25 @@ fun TodayScreen(
             onAddPhoto = addExtraPhoto,
             onSave = viewModel.extras::save,
             onCancel = viewModel.extras::cancel,
+        )
+    }
+
+    if (stopping) {
+        AlertDialog(
+            onDismissRequest = { stopping = false },
+            title = { Text(stringResource(R.string.round_stop_title)) },
+            text = { Text(stringResource(R.string.round_stop_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        stopping = false
+                        viewModel.stopRound()
+                    },
+                ) { Text(stringResource(R.string.round_stop_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 
@@ -270,138 +289,9 @@ private fun LoadingBlock() {
 }
 
 @Composable
-private fun MessageBlock(title: String, body: String) {
-    Spacer(Modifier.height(64.dp))
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineMedium,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(12.dp))
-    Text(
-        text = body,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-private fun CatchUpLink(count: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Text(pluralStringResource(R.plurals.catch_up_prompt, count, count))
-        Spacer(Modifier.width(6.dp))
-        Icon(
-            Icons.AutoMirrored.Outlined.ArrowForward,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
-
-@Composable
-private fun DrawBlock(
-    prompt: Prompt,
-    progress: JourneyProgress?,
-    savingPhoto: Boolean,
-    onFindReferences: () -> Unit,
-    onMarkDone: () -> Unit,
-    onAddPhoto: () -> Unit,
-) {
-    Spacer(Modifier.height(48.dp))
-
-    progress?.currentDay?.let { day ->
-        Text(
-            text = stringResource(R.string.day_counter, day, progress.totalDays),
-            style = OverlineStyle,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
-
-    Spacer(Modifier.height(20.dp))
-
-    Text(
-        text = stringResource(R.string.todays_sketch).uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Spacer(Modifier.height(8.dp))
-
-    Text(
-        text = prompt.text,
-        style = MaterialTheme.typography.displayMedium,
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-
-    Spacer(Modifier.height(16.dp))
-    DifficultyChip(prompt.difficulty)
-
-    Spacer(Modifier.height(28.dp))
-
-    OutlinedButton(onClick = onFindReferences, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.find_references))
-    }
-
-    Spacer(Modifier.height(12.dp))
-
-    Button(onClick = onMarkDone, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.mark_as_done))
-    }
-
-    Spacer(Modifier.height(12.dp))
-
-    PhotoButton(
-        savingPhoto = savingPhoto,
-        labelId = R.string.add_sketch_photo,
-        onClick = onAddPhoto,
-    )
-}
-
-@Composable
-private fun PhotoButton(
-    savingPhoto: Boolean,
-    labelId: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-) {
-    FilledTonalButton(onClick = onClick, enabled = !savingPhoto, modifier = modifier) {
-        if (savingPhoto) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-        } else {
-            Icon(
-                Icons.Outlined.PhotoCamera,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(labelId))
-    }
-}
-
-@Composable
-private fun BusyRow(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
 private fun RestBlock(
     finished: DayRecord,
-    nextDay: Int?,
+    earlierPhoto: File?,
     savingPhoto: Boolean,
     photo: File?,
     resolvePhoto: (String) -> File?,
@@ -438,7 +328,10 @@ private fun RestBlock(
 
     Spacer(Modifier.height(20.dp))
 
-    if (photo != null) {
+    if (photo != null && earlierPhoto != null) {
+        ThenAndNow(then = earlierPhoto, now = photo)
+        Spacer(Modifier.height(16.dp))
+    } else if (photo != null) {
         AsyncImage(
             model = photo,
             contentDescription = finished.promptText,
@@ -452,15 +345,13 @@ private fun RestBlock(
         Spacer(Modifier.height(16.dp))
     }
 
-    nextDay?.let {
-        Text(
-            text = stringResource(R.string.done_today_body, it),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-    }
+    Text(
+        text = stringResource(R.string.done_today_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(24.dp))
 
     PhotoButton(
         savingPhoto = savingPhoto,
@@ -470,38 +361,11 @@ private fun RestBlock(
 
     Spacer(Modifier.height(28.dp))
 
-    // Somewhere for spare appetite to go on a day that took two minutes,
-    // without letting it eat into tomorrow's prompt.
+    // Somewhere for spare appetite to go on a day that took two minutes.
     ExtraSketchesSection(
         extras = finished.extras,
         resolvePhoto = resolvePhoto,
         onAdd = onAddExtra,
         onRemove = onRemoveExtra,
     )
-}
-
-@Composable
-private fun FinishedBlock(completed: Int, onOpenJourney: () -> Unit) {
-    Spacer(Modifier.height(64.dp))
-
-    Text(
-        text = stringResource(R.string.journey_complete_title),
-        style = MaterialTheme.typography.displaySmall,
-        textAlign = TextAlign.Center,
-    )
-
-    Spacer(Modifier.height(12.dp))
-
-    Text(
-        text = stringResource(R.string.journey_complete_body, completed),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-
-    Spacer(Modifier.height(28.dp))
-
-    Button(onClick = onOpenJourney, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.view_journey))
-    }
 }

@@ -22,7 +22,7 @@ import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
 /**
- * Posts and schedules the daily reminders.
+ * Posts and schedules the daily reminder.
  *
  * Everything that needs a Context lives here so the rest of the app can reach
  * reminders through the container without holding one.
@@ -43,11 +43,8 @@ class SketchReminders(private val context: Context) {
     /**
      * Creates the reminder channel, retiring the earlier one.
      *
-     * [NotificationManager.IMPORTANCE_HIGH] so each nudge gets a heads-up banner.
-     * At IMPORTANCE_DEFAULT it made a sound but never surfaced, which combined
-     * badly with the single notification id below: a later slot silently rewrote
-     * an unread earlier one, so the evening and night nudges were trivial to miss
-     * even when they had fired correctly.
+     * [NotificationManager.IMPORTANCE_HIGH] so the nudge gets a heads-up banner; at
+     * IMPORTANCE_DEFAULT it made a sound but never surfaced.
      *
      * The id carries a version because Android locks a channel's importance once
      * it has been created — raising it in place reaches nobody who already has the
@@ -67,15 +64,23 @@ class SketchReminders(private val context: Context) {
         manager.createNotificationChannel(channel)
     }
 
-    /**
-     * Shows the reminder for [day].
-     *
-     * A single notification id on purpose: a later slot replaces the earlier one
-     * rather than stacking three unread nudges for the same undrawn day. That only
-     * works because the channel is IMPORTANCE_HIGH — see [ensureChannel]. A silent
-     * in-place rewrite is indistinguishable from no reminder at all.
-     */
-    fun show(day: Int, promptText: String, slot: ReminderSlot) {
+    /** Nudges about [subject]. The words are small on purpose: two minutes is the whole ask. */
+    fun showPrompt(subject: String, cue: String) = post(
+        title = if (cue.isBlank()) {
+            context.getString(R.string.reminder_title)
+        } else {
+            context.getString(R.string.reminder_title_after, cue)
+        },
+        text = context.getString(R.string.reminder_body, subject),
+    )
+
+    /** Says once that a round is over, since nothing else would bring anyone back. */
+    fun showRoundOver() = post(
+        title = context.getString(R.string.reminder_round_over_title),
+        text = context.getString(R.string.reminder_round_over_body),
+    )
+
+    private fun post(title: String, text: String) {
         if (!permitted) {
             Log.i(TAG, "Not permitted to post notifications")
             return
@@ -89,18 +94,10 @@ class SketchReminders(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val title = context.getString(
-            when (slot) {
-                ReminderSlot.MORNING -> R.string.reminder_morning_title
-                ReminderSlot.EVENING -> R.string.reminder_evening_title
-                ReminderSlot.NIGHT -> R.string.reminder_night_title
-            },
-        )
-
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
-            .setContentText(context.getString(R.string.reminder_body, day, promptText))
+            .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -122,7 +119,7 @@ class SketchReminders(private val context: Context) {
     // ── Scheduling ───────────────────────────────────────────────────────────
 
     /**
-     * Queues all three slots as daily repeating work.
+     * Queues the reminder as daily repeating work, clearing out the old extra two.
      *
      * WorkManager rather than exact alarms: a drawing reminder is fine arriving a
      * few minutes late, and this survives reboots and Doze without needing the
@@ -131,42 +128,35 @@ class SketchReminders(private val context: Context) {
     fun schedule(settings: Settings, now: LocalDateTime = LocalDateTime.now()) {
         ensureChannel()
         val work = WorkManager.getInstance(context)
+        RETIRED_WORK_NAMES.forEach(work::cancelUniqueWork)
 
-        ReminderSlot.entries.forEach { slot ->
-            val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
-                // Milliseconds, not minutes: Duration.toMinutes() truncates, which
-                // fired every reminder up to 59 seconds early.
-                .setInitialDelay(
-                    ReminderSlot.initialDelay(slot.timeIn(settings), now).toMillis(),
-                    TimeUnit.MILLISECONDS,
-                )
-                .setInputData(ReminderWorker.inputFor(slot))
-                .build()
-
-            // CANCEL_AND_REENQUEUE, not UPDATE.
-            //
-            // WorkManager fires periodic work at last_enqueue_time + initialDelay,
-            // and UPDATE keeps the *original* last_enqueue_time. So the delay —
-            // correctly measured from now — was being added to whenever the slot
-            // was first created, and every reminder fired early by exactly that
-            // gap. Minutes in a test; hours on a phone that had been installed a
-            // while, which is how the evening and night nudges ended up arming for
-            // late morning instead of 6pm and 10pm.
-            //
-            // Re-enqueueing resets the anchor, which is the only thing that makes
-            // setInitialDelay mean what it says. Re-running a slot is harmless:
-            // ReminderWorker decides whether to notify at fire time.
-            work.enqueueUniquePeriodicWork(
-                slot.workName,
-                ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
-                request,
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+            // Milliseconds, not minutes: Duration.toMinutes() truncates, which
+            // fired every reminder up to 59 seconds early.
+            .setInitialDelay(
+                ReminderTime.initialDelay(settings.reminderTime, now).toMillis(),
+                TimeUnit.MILLISECONDS,
             )
-        }
+            .build()
+
+        // CANCEL_AND_REENQUEUE, not UPDATE.
+        //
+        // WorkManager fires periodic work at last_enqueue_time + initialDelay, and
+        // UPDATE keeps the *original* last_enqueue_time. So the delay — correctly
+        // measured from now — was being added to whenever the reminder was first
+        // created, and it fired early by exactly that gap. Re-enqueueing resets the
+        // anchor, and is harmless: ReminderWorker decides whether to notify when it
+        // runs.
+        work.enqueueUniquePeriodicWork(
+            WORK_NAME,
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+            request,
+        )
     }
 
     fun cancel() {
         val work = WorkManager.getInstance(context)
-        ReminderSlot.entries.forEach { work.cancelUniqueWork(it.workName) }
+        (RETIRED_WORK_NAMES + WORK_NAME).forEach(work::cancelUniqueWork)
         clear()
     }
 
@@ -180,5 +170,10 @@ class SketchReminders(private val context: Context) {
         const val RETIRED_CHANNEL_ID = "daily-reminders"
 
         const val NOTIFICATION_ID = 1001
+
+        const val WORK_NAME = "sketchseed-reminder-evening"
+
+        /** The other two of the three reminders older versions scheduled. */
+        val RETIRED_WORK_NAMES = listOf("sketchseed-reminder-morning", "sketchseed-reminder-night")
     }
 }

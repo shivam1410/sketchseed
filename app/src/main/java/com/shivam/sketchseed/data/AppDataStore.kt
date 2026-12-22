@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
  *
  * It lands in `files/datastore/sketchseed.preferences_pb`, which is exactly what
  * `data_extraction_rules.xml` hands to Android Auto Backup — so the journey,
- * every prompt drawn, completion dates and streak history all restore onto a new
+ * every prompt drawn, completion dates and rounds all restore onto a new
  * phone with no account and no sign-in.
  */
 val Context.appDataStore: DataStore<Preferences> by preferencesDataStore(name = "sketchseed")

@@ -38,6 +38,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -52,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,7 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shivam.sketchseed.BuildConfig
 import com.shivam.sketchseed.R
-import com.shivam.sketchseed.notify.ReminderSlot
+import com.shivam.sketchseed.data.Settings
 import com.shivam.sketchseed.ui.components.SectionHeader
 import com.shivam.sketchseed.update.UpdateChecker
 import java.time.LocalTime
@@ -142,7 +144,8 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmingReset by remember { mutableStateOf(false) }
-    var editingSlot by remember { mutableStateOf<ReminderSlot?>(null) }
+    var editingTime by remember { mutableStateOf(false) }
+    var editingCue by remember { mutableStateOf(false) }
 
     // The user may flip notifications in system settings and come straight back.
     // The update check rides along: this is the moment the screen is in front of
@@ -354,32 +357,30 @@ fun SettingsScreen(
                 },
             )
 
-            // Each slot is a tappable row showing its current time.
             if (state.settings.remindersEnabled) {
-                ReminderSlot.entries.forEach { slot ->
-                    val at = slot.timeIn(state.settings)
-                    ListItem(
-                        headlineContent = {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_reminder_time)) },
+                    trailingContent = {
+                        TextButton(onClick = { editingTime = true }) {
                             Text(
-                                stringResource(
-                                    when (slot) {
-                                        ReminderSlot.MORNING -> R.string.settings_reminder_first
-                                        ReminderSlot.EVENING -> R.string.settings_reminder_second
-                                        ReminderSlot.NIGHT -> R.string.settings_reminder_third
-                                    },
-                                ),
+                                text = formatTime(state.settings.reminderTime),
+                                style = MaterialTheme.typography.titleMedium,
                             )
-                        },
-                        trailingContent = {
-                            TextButton(onClick = { editingSlot = slot }) {
-                                Text(
-                                    text = formatTime(at),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                            }
-                        },
-                    )
-                }
+                        }
+                    },
+                )
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_reminder_cue)) },
+                    trailingContent = {
+                        TextButton(onClick = { editingCue = true }) {
+                            Text(
+                                text = state.settings.reminderCue
+                                    .ifBlank { stringResource(R.string.settings_reminder_cue_none) },
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    },
+                )
             }
 
             // Saying so beats a toggle that looks on while nothing arrives.
@@ -509,13 +510,24 @@ fun SettingsScreen(
         )
     }
 
-    editingSlot?.let { slot ->
+    if (editingTime) {
         ReminderTimePicker(
-            initial = slot.timeIn(state.settings),
-            onDismiss = { editingSlot = null },
+            initial = state.settings.reminderTime,
+            onDismiss = { editingTime = false },
             onConfirm = { at ->
-                viewModel.setReminderTime(slot, at)
-                editingSlot = null
+                viewModel.setReminderTime(at)
+                editingTime = false
+            },
+        )
+    }
+
+    if (editingCue) {
+        ReminderCueDialog(
+            initial = state.settings.reminderCue,
+            onDismiss = { editingCue = false },
+            onConfirm = { cue ->
+                viewModel.setReminderCue(cue)
+                editingCue = false
             },
         )
     }
@@ -758,6 +770,36 @@ private fun ReminderTimePicker(
         text = { TimePicker(state = state) },
         confirmButton = {
             TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
+                Text(stringResource(R.string.settings_reminder_set))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun ReminderCueDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var cue by rememberSaveable { mutableStateOf(initial) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_reminder_cue)) },
+        text = {
+            OutlinedTextField(
+                value = cue,
+                onValueChange = { cue = it.take(Settings.MAX_CUE) },
+                placeholder = { Text(stringResource(R.string.round_cue_hint)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(cue) }) {
                 Text(stringResource(R.string.settings_reminder_set))
             }
         },

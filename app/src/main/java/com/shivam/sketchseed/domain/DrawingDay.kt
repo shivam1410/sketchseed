@@ -19,7 +19,7 @@ import java.time.LocalTime
  * being unambiguously "morning" for anyone who keeps ordinary hours.
  *
  * Only the *journey* uses this clock — which prompt is current, whether today is
- * drawn, and which dates a streak is counted over. Reminder scheduling
+ * drawn, and when a round ends. Reminder scheduling
  * deliberately does not: a 9am nudge means 9am on the wall.
  */
 object DrawingDay {

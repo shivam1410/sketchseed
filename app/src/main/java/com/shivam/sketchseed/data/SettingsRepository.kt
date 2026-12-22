@@ -8,8 +8,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
-import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -33,41 +33,23 @@ data class Settings(
      */
     val remindersEnabled: Boolean = true,
     /**
-     * When each reminder fires, as minutes past midnight.
+     * When the reminder fires, as minutes past midnight.
      *
      * Stored as minutes rather than a formatted string so there is nothing to
      * parse and no locale to get wrong.
      */
-    val morningReminderMinute: Int = 9 * 60,
-    val eveningReminderMinute: Int = 18 * 60,
-    val nightReminderMinute: Int = 22 * 60,
-    /**
-     * This install's day 1.
-     *
-     * Set on first launch and again by resetting, so whenever someone starts —
-     * today, or in six months — their day 1 is Apple rather than whatever the
-     * calendar had reached. The trade is that two people who install on
-     * different days are on different prompts; only the pack's order is shared,
-     * not the schedule.
-     *
-     * Null only before the first launch has recorded it, in which case the
-     * pack's own date stands in.
-     */
-    val startDateOverrideEpochDay: Long? = null,
+    val reminderMinute: Int = DEFAULT_REMINDER_MINUTE,
+    /** What drawing comes right after, such as "dinner". Blank when not said. */
+    val reminderCue: String = "",
 ) {
-    val morningReminder: LocalTime get() = minutesToTime(morningReminderMinute)
-    val eveningReminder: LocalTime get() = minutesToTime(eveningReminderMinute)
-    val nightReminder: LocalTime get() = minutesToTime(nightReminderMinute)
-
-    val startDateOverride: LocalDate?
-        get() = startDateOverrideEpochDay?.let(LocalDate::ofEpochDay)
-
     /** Clamped so a corrupt or out-of-range value cannot crash the scheduler. */
-    private fun minutesToTime(minutes: Int): LocalTime =
-        LocalTime.of(minutes.coerceIn(0, 24 * 60 - 1) / 60, minutes.coerceIn(0, 24 * 60 - 1) % 60)
+    val reminderTime: LocalTime
+        get() = reminderMinute.coerceIn(0, 24 * 60 - 1).let { LocalTime.of(it / 60, it % 60) }
 
-    /** The date day 1 falls on for this install. */
-    fun startDate(packStartDate: LocalDate): LocalDate = startDateOverride ?: packStartDate
+    companion object {
+        const val DEFAULT_REMINDER_MINUTE = 18 * 60
+        const val MAX_CUE = 30
+    }
 }
 
 class SettingsRepository(
@@ -87,11 +69,9 @@ class SettingsRepository(
                 lastDriveBackupEpochSecond = prefs[KEY_LAST_DRIVE_BACKUP],
                 lastUpdateCheckEpochSecond = prefs[KEY_LAST_UPDATE_CHECK],
                 autoDriveBackup = prefs[KEY_AUTO_DRIVE_BACKUP] ?: true,
-                startDateOverrideEpochDay = prefs[KEY_START_DATE_OVERRIDE],
                 remindersEnabled = prefs[KEY_REMINDERS] ?: true,
-                morningReminderMinute = prefs[KEY_REMINDER_MORNING] ?: (9 * 60),
-                eveningReminderMinute = prefs[KEY_REMINDER_EVENING] ?: (18 * 60),
-                nightReminderMinute = prefs[KEY_REMINDER_NIGHT] ?: (22 * 60),
+                reminderMinute = prefs[KEY_REMINDER_MINUTE] ?: Settings.DEFAULT_REMINDER_MINUTE,
+                reminderCue = prefs[KEY_REMINDER_CUE].orEmpty(),
             )
         }
 
@@ -99,25 +79,12 @@ class SettingsRepository(
         dataStore.edit { it[KEY_REMINDERS] = enabled }
     }
 
-    suspend fun setMorningReminder(at: LocalTime) = setReminder(KEY_REMINDER_MORNING, at)
-
-    suspend fun setEveningReminder(at: LocalTime) = setReminder(KEY_REMINDER_EVENING, at)
-
-    suspend fun setNightReminder(at: LocalTime) = setReminder(KEY_REMINDER_NIGHT, at)
-
-    private suspend fun setReminder(key: Preferences.Key<Int>, at: LocalTime) {
-        dataStore.edit { it[key] = at.hour * 60 + at.minute }
+    suspend fun setReminderTime(at: LocalTime) {
+        dataStore.edit { it[KEY_REMINDER_MINUTE] = at.hour * 60 + at.minute }
     }
 
-    /** Pass null to fall back to the pack's own date. */
-    suspend fun setStartDateOverride(date: LocalDate?) {
-        dataStore.edit { prefs ->
-            if (date == null) {
-                prefs.remove(KEY_START_DATE_OVERRIDE)
-            } else {
-                prefs[KEY_START_DATE_OVERRIDE] = date.toEpochDay()
-            }
-        }
+    suspend fun setReminderCue(cue: String) {
+        dataStore.edit { it[KEY_REMINDER_CUE] = cue.trim().take(Settings.MAX_CUE) }
     }
 
     suspend fun setAutoDriveBackup(enabled: Boolean) {
@@ -137,10 +104,10 @@ class SettingsRepository(
         val KEY_LAST_DRIVE_BACKUP = longPreferencesKey("last_drive_backup")
         val KEY_LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
         val KEY_AUTO_DRIVE_BACKUP = booleanPreferencesKey("auto_drive_backup")
-        val KEY_START_DATE_OVERRIDE = longPreferencesKey("start_date_override")
         val KEY_REMINDERS = booleanPreferencesKey("reminders_enabled")
-        val KEY_REMINDER_MORNING = intPreferencesKey("reminder_minute_morning")
-        val KEY_REMINDER_EVENING = intPreferencesKey("reminder_minute_evening")
-        val KEY_REMINDER_NIGHT = intPreferencesKey("reminder_minute_night")
+
+        /** Named for the middle of the three reminders there used to be, whose time it keeps. */
+        val KEY_REMINDER_MINUTE = intPreferencesKey("reminder_minute_evening")
+        val KEY_REMINDER_CUE = stringPreferencesKey("reminder_cue")
     }
 }

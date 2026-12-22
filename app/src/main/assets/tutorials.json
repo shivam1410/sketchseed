@@ -1,0 +1,13 @@
+[
+  {"skill": "MIX", "tutorial": {"kind": "VIDEO", "id": "2szSyXx8cZQ", "title": "Intro to Drawing Basics", "author": "Proko"}},
+  {"skill": "MIX", "tutorial": {"kind": "VIDEO", "id": "K5AV42mgAe0", "title": "LEARN TO DRAW IN 30 DAYS! (exercises + schedule)", "author": "Marc Brunet"}},
+  {"skill": "MIX", "tutorial": {"kind": "PLAYLIST", "id": "PLhBKkQX9XSgeVEGuevcUrnxWYhyB31rZG", "title": "Tutorials on Drawing Basics & Fundamentals", "author": "Alphonso Dunn", "coverVideoId": "smAJFoedfvE"}},
+  {"skill": "LINES", "tutorial": {"kind": "VIDEO", "id": "dzGmoJanhbQ", "title": "Drawabox Lesson 1, Exercise 1: Superimposed Lines", "author": "Uncomfortable"}},
+  {"skill": "LINES", "tutorial": {"kind": "PLAYLIST", "id": "PLA7yj0dxiUGv7k8ohEt15EtMz9PTckNXw", "title": "Drawabox Videos", "author": "Uncomfortable", "coverVideoId": "9708PBUvCQ0"}},
+  {"skill": "SHAPES", "tutorial": {"kind": "VIDEO", "id": "3uEtdDvK6Xo", "title": "Structure Basics - Making Things Look 3D", "author": "Proko"}},
+  {"skill": "SHAPES", "tutorial": {"kind": "VIDEO", "id": "evGWbjDI6xQ", "title": "Drawabox Lesson 1, Boxes: The Y Method", "author": "Uncomfortable"}},
+  {"skill": "PROPORTION", "tutorial": {"kind": "VIDEO", "id": "tZtnKp4fAPk", "title": "Drawing Measuring Techniques", "author": "Proko"}},
+  {"skill": "PROPORTION", "tutorial": {"kind": "VIDEO", "id": "1J7RQvKnWf4", "title": "How to Draw Accurate Proportions", "author": "Proko"}},
+  {"skill": "SHADING", "tutorial": {"kind": "VIDEO", "id": "rIIpEuLxsiI", "title": "Pen and Ink Crosshatching | A simple introduction", "author": "Alphonso Dunn"}},
+  {"skill": "SHADING", "tutorial": {"kind": "PLAYLIST", "id": "PLtG4P3lq8RHHMa7hUnmJipeymnfltckIj", "title": "How to Shade a Drawing", "author": "Proko", "coverVideoId": "-dqGkHWC5IU"}}
+]

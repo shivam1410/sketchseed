@@ -10,9 +10,8 @@ import kotlinx.serialization.Serializable
  * or worse, tempt someone into burning tomorrow's prompt early — a finished day
  * can hold as many of these as the user likes.
  *
- * Extras are deliberately inert: they never count toward the hundred, never move
- * the streak, and never unlock the next day. The journey stays exactly one
- * prompt per calendar day; this is just somewhere to put the rest.
+ * Extras are deliberately inert: they never add to the number of sketches. It stays
+ * one prompt a day; this is just somewhere to put the rest.
  *
  * [id] is generated rather than derived from the title so two sketches can share
  * a name, and so renaming never breaks the link to the photo.

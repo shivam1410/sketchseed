@@ -7,7 +7,10 @@ import java.time.ZoneOffset
 import kotlinx.serialization.Serializable
 
 /**
- * A finished day.
+ * A finished sketch.
+ *
+ * [day] is only an identity. It was the day of the hundred back when the app had
+ * one; sketches made since simply take the next free number.
  *
  * The prompt text and difficulty are snapshotted rather than looked up from the
  * pack, so editing or replacing the pack later never rewrites what the user
@@ -43,10 +46,15 @@ data class DayRecord(
     val completedAtEpochSecond: Long? = null,
     val photoFileName: String? = null,
     /**
-     * Bonus sketches drawn the same day. Never counted toward the hundred; see
-     * [ExtraSketch].
+     * Bonus sketches drawn the same day. Never counted; see [ExtraSketch].
      */
     val extras: List<ExtraSketch> = emptyList(),
+    /** The [Round] this was drawn in, or null for one drawn before rounds. */
+    val roundId: Int? = null,
+    /** The exercise it was drawn with, as it was worded that day. */
+    val twist: String? = null,
+    /** The [day] of the earlier sketch this one draws again. */
+    val redrawOf: Int? = null,
 ) {
     val completedOn: LocalDate get() = LocalDate.ofEpochDay(completedOnEpochDay)
 

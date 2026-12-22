@@ -11,13 +11,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.shivam.sketchseed.AppContainer
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.SketchSeedApplication
-import com.shivam.sketchseed.data.Settings
-import com.shivam.sketchseed.domain.model.DayRecord
-import com.shivam.sketchseed.domain.model.JourneyProgress
 import com.shivam.sketchseed.domain.model.Prompt
-import com.shivam.sketchseed.domain.model.PromptPack
+import com.shivam.sketchseed.references.ReferencePhoto
+import com.shivam.sketchseed.tutorials.StarterTutorial
+import com.shivam.sketchseed.tutorials.Tutorial
 import com.shivam.sketchseed.ui.extras.ExtraSketchEditor
-import java.time.LocalDate
+import com.shivam.sketchseed.ui.round.RoundChoice
+import com.shivam.sketchseed.ui.round.twists
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -26,204 +27,219 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** What the user should be looking at today. */
-sealed interface TodayMode {
-    data object Loading : TodayMode
-
-    /** The device clock is behind the pack's start date. */
-    data class NotStarted(val startDate: LocalDate) : TodayMode
-
-    /** There is a prompt waiting to be drawn. */
-    data class Draw(val prompt: Prompt) : TodayMode
-
-    /** Today's sketch is done; tomorrow's prompt stays sealed. */
-    data class Rest(val finished: DayRecord, val nextDay: Int?) : TodayMode
-
-    /** The hundred days have elapsed but gaps remain, open to back-filling. */
-    data class WindowClosed(val completed: Int) : TodayMode
-
-    /** All hundred are done. */
-    data object Finished : TodayMode
-}
+/** Photos for [subject]. Null [photos] means the search failed. */
+data class ReferenceState(
+    val subject: String,
+    val loading: Boolean = false,
+    val photos: List<ReferencePhoto>? = null,
+)
 
 data class TodayUiState(
     val mode: TodayMode = TodayMode.Loading,
-    val progress: JourneyProgress? = null,
+    val references: ReferenceState? = null,
+    /** Everything a round could have attached to it: the bundled ones and the user's own. */
+    val starters: List<StarterTutorial> = emptyList(),
+    val saved: List<Tutorial> = emptyList(),
+    val reminderCue: String = "",
     val savingPhoto: Boolean = false,
-    /** Days behind today that are still undrawn. */
-    val missedCount: Int = 0,
     @param:StringRes val errorMessage: Int? = null,
 )
 
-private data class Snapshot(
-    val records: List<DayRecord>,
-    val settings: Settings,
-    val pack: PromptPack?,
-    val today: LocalDate,
+private data class Bundled(
+    val prompts: List<Prompt> = emptyList(),
+    val starters: List<StarterTutorial> = emptyList(),
 )
 
 private data class Transient(
-    val savingPhoto: Boolean,
-    @param:StringRes val errorMessage: Int?,
+    val references: ReferenceState? = null,
+    val savingPhoto: Boolean = false,
+    @param:StringRes val errorMessage: Int? = null,
 )
 
 class TodayViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val pack = MutableStateFlow<PromptPack?>(null)
+    private val bundled = MutableStateFlow(Bundled())
     private val today = MutableStateFlow(container.today())
-    private val savingPhoto = MutableStateFlow(false)
-    private val errorMessage = MutableStateFlow<Int?>(null)
+    private val transient = MutableStateFlow(Transient())
 
     /**
      * Bonus sketches for the day just finished.
      *
-     * The day is read live rather than captured, so an app left open past
-     * midnight attaches extras to the right day.
+     * The day is read live rather than captured, so an app left open overnight
+     * attaches extras to the right one.
      */
     val extras = ExtraSketchEditor(
         container = container,
         scope = viewModelScope,
         day = { (uiState.value.mode as? TodayMode.Rest)?.finished?.day },
         today = { today.value },
-        onError = { errorMessage.value = it },
+        onError = ::showError,
     )
 
     init {
         viewModelScope.launch {
             try {
-                pack.value = container.promptRepository.pack()
-            } catch (e: Exception) {
-                // Only thrown when the bundled asset is broken, which is a
-                // packaging fault rather than something the user can act on.
-                Log.e(TAG, "Prompt pack could not be loaded", e)
+                bundled.value = Bundled(
+                    prompts = container.promptRepository.pack().prompts,
+                    starters = container.starterTutorials.load(),
+                )
+            } catch (e: IOException) {
+                // Only thrown when a bundled asset is broken, which is a packaging
+                // fault rather than something the user can act on.
+                Log.e(TAG, "Bundled content could not be loaded", e)
             }
         }
     }
 
-    private val transient = combine(savingPhoto, errorMessage, ::Transient)
+    private val mode = combine(
+        container.journeyRepository.records,
+        container.journeyRepository.rounds,
+        bundled,
+        today,
+    ) { records, rounds, content, now ->
+        TodayMode.of(records, rounds.lastOrNull(), content.prompts, now)
+    }
 
     val uiState: StateFlow<TodayUiState> = combine(
-        container.journeyRepository.records,
+        mode,
+        bundled,
+        container.tutorialRepository.tutorials,
         container.settingsRepository.settings,
-        pack,
-        today,
-        ::Snapshot,
-    ).combine(transient) { snapshot, extras ->
-        snapshot.toUiState(extras)
+        transient,
+    ) { mode, content, saved, settings, flags ->
+        TodayUiState(
+            mode = mode,
+            references = flags.references
+                ?.takeIf { it.subject == (mode as? TodayMode.Draw)?.daily?.prompt?.text },
+            starters = content.starters,
+            saved = saved,
+            reminderCue = settings.reminderCue,
+            savingPhoto = flags.savingPhoto,
+            errorMessage = flags.errorMessage,
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
         initialValue = TodayUiState(),
     )
 
-    private fun Snapshot.toUiState(extras: Transient): TodayUiState {
-        val loadedPack = pack ?: return TodayUiState(
-            savingPhoto = extras.savingPhoto,
-            errorMessage = extras.errorMessage,
-        )
-
-        val progress = JourneyProgress.from(
-            records = records,
-            totalDays = loadedPack.totalDays,
-            startDate = settings.startDate(loadedPack.startDate),
-            today = today,
-        )
-
-        val mode = when {
-            progress.hasNotStarted -> TodayMode.NotStarted(loadedPack.startDate)
-            progress.isComplete -> TodayMode.Finished
-            progress.isWindowClosed -> TodayMode.WindowClosed(progress.completedCount)
-
-            progress.canDrawToday ->
-                progress.currentDay
-                    ?.let { loadedPack.promptFor(it) }
-                    ?.let { TodayMode.Draw(it) }
-                    ?: TodayMode.Finished
-
-            else -> progress.todayRecord
-                ?.let { TodayMode.Rest(finished = it, nextDay = progress.currentDay?.plus(1)) }
-                ?: TodayMode.Finished
-        }
-
-        return TodayUiState(
-            mode = mode,
-            progress = progress,
-            savingPhoto = extras.savingPhoto,
-            missedCount = progress.missedDays.size,
-            errorMessage = extras.errorMessage,
-        )
-    }
-
-    /**
-     * Re-reads the date.
-     *
-     * Called on resume so an app left open past midnight rolls over instead of
-     * showing yesterday's prompt.
-     */
+    /** Called on resume, so an app left open overnight rolls over to the new day. */
     fun refreshDate() {
-        val now = container.today()
-        if (now != today.value) today.value = now
+        today.value = container.today()
     }
 
-    fun markDone() {
-        val prompt = currentPrompt() ?: return
+    // ── The round ────────────────────────────────────────────────────────────
+
+    fun startRound(choice: RoundChoice) {
         viewModelScope.launch {
-            container.journeyRepository.complete(
-                prompt = prompt,
-                completedAt = container.now(),
+            val now = today.value
+            val drawnToday = container.journeyRepository.records.first().any { it.completedOn == now }
+            container.settingsRepository.setReminderCue(choice.cue)
+            container.journeyRepository.startRound(
+                lengthDays = choice.days,
+                skill = choice.skill,
+                // Today is already spent, so it should not come out of the new round.
+                startsOn = if (drawnToday) now.plusDays(1) else now,
+                watch = choice.watch,
             )
         }
     }
 
-    /**
-     * Stores a scanned sketch.
-     *
-     * If today's prompt is not marked done yet, scanning finishes it — turning up
-     * with the drawing is the completion. A failed save still records the day,
-     * but says so rather than quietly dropping the photo.
-     */
-    fun onSketchCaptured(uri: Uri) {
+    fun stopRound() {
+        viewModelScope.launch { container.journeyRepository.stopRound() }
+    }
+
+    fun shuffle() {
+        viewModelScope.launch { container.journeyRepository.shuffle(today.value) }
+    }
+
+    // ── References ───────────────────────────────────────────────────────────
+
+    /** Only ever on request: most days the thing itself is within reach. */
+    fun loadReferences() {
+        val subject = (uiState.value.mode as? TodayMode.Draw)?.daily?.prompt?.text ?: return
         viewModelScope.launch {
-            savingPhoto.value = true
-            try {
-                when (val mode = uiState.value.mode) {
-                    is TodayMode.Draw -> {
-                        val fileName = container.photoStore
-                            .save(uri, mode.prompt.day)
-                        container.journeyRepository.complete(
-                            prompt = mode.prompt,
-                            completedAt = container.now(),
-                            photoFileName = fileName,
-                        )
-                        if (fileName == null) errorMessage.value = R.string.photo_save_failed
-                    }
-
-                    is TodayMode.Rest -> {
-                        val day = mode.finished.day
-                        val fileName = container.photoStore.save(uri, day)
-                        if (fileName == null) {
-                            errorMessage.value = R.string.photo_save_failed
-                        } else {
-                            // Replace, so an old photo does not linger on disk.
-                            mode.finished.photoFileName
-                                ?.let { container.photoStore.delete(it) }
-                            container.journeyRepository.setPhoto(day, fileName)
-                        }
-                    }
-
-                    else -> Unit
+            update { it.copy(references = ReferenceState(subject, loading = true)) }
+            val photos = container.references.search(subject)
+            update {
+                // A shuffle may have moved on while this was in flight.
+                if (it.references?.subject == subject) {
+                    it.copy(references = ReferenceState(subject, photos = photos))
+                } else {
+                    it
                 }
-            } finally {
-                savingPhoto.value = false
             }
         }
     }
 
-    fun dismissError() {
-        errorMessage.value = null
+    // ── Finishing ────────────────────────────────────────────────────────────
+
+    fun markDone() {
+        val draw = uiState.value.mode as? TodayMode.Draw ?: return
+        viewModelScope.launch { complete(draw, photoFileName = null) }
     }
 
-    private fun currentPrompt(): Prompt? = (uiState.value.mode as? TodayMode.Draw)?.prompt
+    /**
+     * Stores a photographed sketch.
+     *
+     * Turning up with the drawing is the completion, so this finishes the day too. A
+     * failed save still records it, but says so rather than quietly dropping the photo.
+     */
+    fun onSketchCaptured(uri: Uri) {
+        viewModelScope.launch {
+            update { it.copy(savingPhoto = true) }
+            try {
+                // The process may have died behind the camera, so wait for the round to
+                // load again rather than drop the photo that finishes the day.
+                when (val mode = mode.first { it !is TodayMode.Loading }) {
+                    is TodayMode.Draw -> {
+                        val fileName = container.photoStore.save(uri, mode.number)
+                        complete(mode, fileName)
+                        if (fileName == null) showError(R.string.photo_save_failed)
+                    }
+
+                    is TodayMode.Rest -> replacePhoto(mode, uri)
+
+                    else -> Unit
+                }
+            } finally {
+                update { it.copy(savingPhoto = false) }
+            }
+        }
+    }
+
+    private suspend fun complete(draw: TodayMode.Draw, photoFileName: String?) {
+        container.journeyRepository.complete(
+            prompt = draw.daily.prompt,
+            completedAt = container.now(),
+            photoFileName = photoFileName,
+            roundId = draw.round.id,
+            twist = container.appContext.resources
+                .getStringArray(draw.daily.skill.twists)
+                .let { it[draw.daily.twistSeed % it.size] },
+            redrawOf = draw.daily.redrawOf?.day,
+        )
+        container.reminders.clear()
+    }
+
+    private suspend fun replacePhoto(rest: TodayMode.Rest, uri: Uri) {
+        val fileName = container.photoStore.save(uri, rest.finished.day)
+        if (fileName == null) {
+            showError(R.string.photo_save_failed)
+            return
+        }
+        // Replace, so an old photo does not linger on disk.
+        rest.finished.photoFileName?.let { container.photoStore.delete(it) }
+        container.journeyRepository.setPhoto(rest.finished.day, fileName)
+    }
+
+    private fun showError(@StringRes message: Int) = update { it.copy(errorMessage = message) }
+
+    fun dismissError() = update { it.copy(errorMessage = null) }
+
+    private fun update(block: (Transient) -> Transient) {
+        transient.value = block(transient.value)
+    }
 
     companion object {
         private const val TAG = "TodayViewModel"

@@ -6,6 +6,8 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.shivam.sketchseed.data.Settings
 import java.time.LocalDateTime
@@ -22,7 +24,7 @@ import org.junit.runner.RunWith
  * Guards when the reminders are actually scheduled to fire.
  *
  * Instrumented rather than a JVM test because the bug lived in WorkManager's own
- * bookkeeping, not in our arithmetic. [ReminderSlot.initialDelay] was always
+ * bookkeeping, not in our arithmetic. [ReminderTime.initialDelay] was always
  * correct; what went wrong was the point WorkManager measured it from.
  *
  * WorkManager fires periodic work at `last_enqueue_time + initialDelay`, and
@@ -49,33 +51,21 @@ class SketchRemindersTest {
     }
 
     /**
-     * How far off the promised fire time each slot currently is, in millis.
+     * How far off the promised fire time the reminder currently is, in millis.
      *
-     * Filtered to the live record rather than taking the only one: cancelling and
-     * re-enqueueing leaves the cancelled generation in the table until WorkManager
-     * prunes it, so a unique name can legitimately report more than one.
+     * Filtered to the live record: cancelling and re-enqueueing leaves the cancelled
+     * generation in the table until WorkManager prunes it.
      */
-    private fun driftPerSlot(): Map<ReminderSlot, Long> {
+    private fun drift(): Long {
         val at = System.currentTimeMillis()
-        return ReminderSlot.entries.associateWith { slot ->
-            val live = work.getWorkInfosForUniqueWork(slot.workName).get()
-                .filterNot { it.state.isFinished }
-            require(live.size == 1) { "$slot has ${live.size} live work records, expected 1" }
-            val info = live.single()
-            (info.nextScheduleTimeMillis - at) - info.initialDelayMillis
-        }
+        val live = work.getWorkInfosForUniqueWork(SketchReminders.WORK_NAME).get()
+            .single { !it.state.isFinished }
+        return (live.nextScheduleTimeMillis - at) - live.initialDelayMillis
     }
 
-    @Test
-    fun everySlotIsScheduledItsFullDelayFromNow() {
-        reminders.schedule(Settings(), LocalDateTime.now())
-
-        driftPerSlot().forEach { (slot, drift) ->
-            assertTrue(
-                "$slot is scheduled ${-drift}ms earlier than its delay promises",
-                kotlin.math.abs(drift) < TOLERANCE_MS,
-            )
-        }
+    private fun assertOnTime() {
+        val drift = drift()
+        assertTrue("fires ${-drift}ms early", kotlin.math.abs(drift) < TOLERANCE_MS)
     }
 
     @Test
@@ -84,61 +74,46 @@ class SketchRemindersTest {
         // put, so the second schedule came out exactly this much early; with the
         // two calls back to back the error would be milliseconds and invisible.
         reminders.schedule(Settings(), LocalDateTime.now())
+        assertOnTime()
         Thread.sleep(GAP_MS)
         reminders.schedule(Settings(), LocalDateTime.now())
+        assertOnTime()
+    }
 
-        driftPerSlot().forEach { (slot, drift) ->
-            assertTrue(
-                "$slot kept its old anchor and fires ${-drift}ms early after rescheduling",
-                kotlin.math.abs(drift) < TOLERANCE_MS,
-            )
+    @Test
+    fun aMovedReminderIsNotRoundedDownToTheMinute() {
+        // Duration.toMinutes() truncates, which fired every reminder up to 59
+        // seconds early. Seconds still on the clock are what exposes it.
+        val now = LocalDateTime.now().withSecond(37)
+        val target = now.toLocalTime().plusMinutes(90)
+
+        reminders.schedule(Settings(reminderMinute = target.hour * 60 + target.minute), now)
+
+        assertOnTime()
+    }
+
+    @Test
+    fun theOtherTwoRemindersAnUpgradeLeavesBehindAreCancelled() {
+        SketchReminders.RETIRED_WORK_NAMES.forEach {
+            work.enqueueUniquePeriodicWork(
+                it,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+                    .setInitialDelay(5, TimeUnit.HOURS)
+                    .build(),
+            ).result.get()
+        }
+
+        reminders.schedule(Settings())
+
+        SketchReminders.RETIRED_WORK_NAMES.forEach { name ->
+            assertTrue(work.getWorkInfosForUniqueWork(name).get().all { it.state.isFinished })
         }
     }
 
     @Test
-    fun movingASlotSchedulesItForTheNewTimeAndLeavesTheOthersAlone() {
-        val now = LocalDateTime.now()
-        reminders.schedule(Settings(), now)
-        Thread.sleep(GAP_MS)
-
-        // Whatever the user picks, the slot must land that far out and no nearer.
-        val moved = Settings(morningReminderMinute = now.toLocalTime().plusHours(3).let {
-            it.hour * 60 + it.minute
-        })
-        reminders.schedule(moved, LocalDateTime.now())
-
-        val drift = driftPerSlot()
-        assertTrue(
-            "moved slot fires ${-(drift[ReminderSlot.MORNING] ?: 0)}ms early",
-            kotlin.math.abs(drift[ReminderSlot.MORNING] ?: Long.MAX_VALUE) < TOLERANCE_MS,
-        )
-        assertTrue(
-            "untouched evening slot drifted by ${drift[ReminderSlot.EVENING]}ms",
-            kotlin.math.abs(drift[ReminderSlot.EVENING] ?: Long.MAX_VALUE) < TOLERANCE_MS,
-        )
-    }
-
-    @Test
-    fun aMovedSlotIsNotRoundedDownToTheMinute() {
-        // Duration.toMinutes() truncates, which fired every reminder up to 59
-        // seconds early. Picking a time with seconds still on the clock is what
-        // exposes it.
-        val now = LocalDateTime.now().withSecond(37)
-        val target = now.toLocalTime().plusMinutes(90)
-        val settings = Settings(nightReminderMinute = target.hour * 60 + target.minute)
-
-        reminders.schedule(settings, now)
-
-        val drift = driftPerSlot()[ReminderSlot.NIGHT] ?: Long.MAX_VALUE
-        assertTrue("night slot truncated by ${-drift}ms", kotlin.math.abs(drift) < TOLERANCE_MS)
-    }
-
-    @Test
     fun theChannelIsHighImportanceSoEachNudgeActuallySurfaces() {
-        // At IMPORTANCE_DEFAULT a reminder made a sound but never showed a banner,
-        // and since all three slots share one notification id, a later slot
-        // silently rewrote an unread earlier one. Correct timing was not enough to
-        // make the evening and night nudges noticeable.
+        // At IMPORTANCE_DEFAULT a reminder made a sound but never showed a banner.
         reminders.ensureChannel()
 
         val channel = NotificationManagerCompat.from(context)
@@ -175,13 +150,8 @@ class SketchRemindersTest {
         reminders.schedule(Settings(), LocalDateTime.now())
         reminders.cancel()
 
-        ReminderSlot.entries.forEach { slot ->
-            val infos = work.getWorkInfosForUniqueWork(slot.workName).get()
-            assertTrue(
-                "$slot still has live work after cancel",
-                infos.all { it.state.isFinished },
-            )
-        }
+        val infos = work.getWorkInfosForUniqueWork(SketchReminders.WORK_NAME).get()
+        assertTrue("live work after cancel", infos.all { it.state.isFinished })
     }
 
     private companion object {

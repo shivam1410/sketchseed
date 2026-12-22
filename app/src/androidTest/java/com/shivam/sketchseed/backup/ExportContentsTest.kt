@@ -12,6 +12,7 @@ import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
 import com.shivam.sketchseed.data.appDataStore
+import com.shivam.sketchseed.tutorials.TutorialRepository
 import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
@@ -53,6 +54,7 @@ class ExportContentsTest {
             journeyRepository = journey,
             promptRepository = PromptRepository(context),
             settingsRepository = settings,
+            tutorialRepository = TutorialRepository(context.appDataStore),
             photoStore = photos,
             drive = DriveClient(),
             archive = BackupArchive(),

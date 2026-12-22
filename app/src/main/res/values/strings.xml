@@ -5,32 +5,15 @@
     <string name="app_name">Sketch Seed</string>
 
     <!-- Today -->
-    <string name="day_counter">Day %1$d of %2$d</string>
-    <string name="todays_sketch">Today\'s sketch</string>
-    <string name="find_references">Find references</string>
-    <string name="mark_as_done">Mark as done</string>
-    <string name="progress_fraction">%1$d / %2$d</string>
-    <string name="progress_percent">%1$d%% complete</string>
 
     <string name="done_today_title">Done for today</string>
-    <string name="done_today_body">Day %1$d unlocks tomorrow. Rest your hand.</string>
+    <string name="done_today_body">A new one tomorrow. Rest your hand.</string>
     <string name="add_sketch_photo">Add a photo of your sketch</string>
     <string name="retake_sketch_photo">Replace photo</string>
 
-    <string name="journey_complete_title">100 days. Complete.</string>
-    <string name="journey_complete_body">You showed up %1$d times. Have a look back at everything you drew.</string>
-    <string name="view_journey">View journey</string>
 
-    <string name="not_started_title">Not yet</string>
-    <string name="not_started_body">The hundred days begin on %1$s.</string>
 
-    <string name="window_closed_title">The hundred days are up</string>
-    <string name="window_closed_body">You finished %1$d of them. The ones you missed are still open if you want to go back and draw them.</string>
 
-    <plurals name="catch_up_prompt">
-        <item quantity="one">%1$d day left to catch up</item>
-        <item quantity="other">%1$d days left to catch up</item>
-    </plurals>
 
     <string name="photo_save_failed">That photo couldn\'t be saved, but the day is marked done. Try adding it again.</string>
 
@@ -57,33 +40,16 @@
 
     <!-- Journey / calendar -->
     <string name="journey_title">Journey</string>
-    <string name="journey_locked_day">Day %1$d, not unlocked yet</string>
-    <string name="journey_completed_day">Day %1$d, %2$s, completed</string>
-    <string name="journey_today_day">Day %1$d, today\'s prompt</string>
-    <string name="journey_missed_day">Day %1$d, %2$s, missed but still open</string>
-    <string name="journey_stat_completed">Completed</string>
-    <string name="journey_stat_streak">Streak</string>
-    <string name="journey_stat_best">Best streak</string>
-    <!--
-      Shown only when sketches outnumber the days they were drawn on, which is the
-      one case where a streak reads lower than the number finished and looks wrong.
-    -->
-    <plurals name="journey_drawn_across_days">
-        <item quantity="one">%1$d sketches across %2$d day — a streak counts days, not sketches</item>
-        <item quantity="other">%1$d sketches across %2$d days — a streak counts days, not sketches</item>
-    </plurals>
 
     <!-- Day detail -->
-    <string name="day_detail_title">Day %1$d</string>
-    <string name="day_detail_completed_on">Completed %1$s</string>
+    <string name="day_detail_title">Sketch %1$d</string>
+    <string name="day_detail_completed_on">Drawn %1$s</string>
     <string name="day_detail_no_photo">No photo of this one.</string>
-    <string name="day_detail_locked">This prompt is still sealed. Come back on its day.</string>
-    <string name="day_detail_backfill_hint">You missed this one. You can still draw it to complete the hundred, though it won\'t bring back the streak.</string>
     <string name="delete_photo">Remove photo</string>
 
     <!-- Extra sketches: bonus drawings on an already-finished day -->
     <string name="extras_header">Also drawn today</string>
-    <string name="extras_empty">Finished early? Anything else you draw today can live here. It won\'t change your streak or the hundred.</string>
+    <string name="extras_empty">Finished early? Anything else you draw today can live here.</string>
     <plurals name="extras_count">
         <item quantity="one">%1$d extra sketch</item>
         <item quantity="other">%1$d extra sketches</item>
@@ -107,7 +73,7 @@
     </plurals>
 
     <string name="settings_drive_header">Google Drive backup</string>
-    <string name="settings_drive_explainer">Your journey and every sketch, kept in a hidden folder in your own Google Drive. Manage it from Drive under Settings, Manage apps.</string>
+    <string name="settings_drive_explainer">Your sketches, rounds and saved tutorials, kept in a hidden folder in your own Google Drive. Manage it from Drive under Settings, Manage apps.</string>
     <string name="settings_drive_auto_title">Back up automatically</string>
     <string name="settings_drive_auto_summary">Uploads shortly after you finish a day. Never interrupts you to sign in.</string>
     <string name="settings_drive_backup_now">Back up to Drive now</string>
@@ -116,10 +82,10 @@
     <string name="settings_drive_last">Last Drive backup: %1$s</string>
     <string name="settings_drive_signout">Disconnect Google Drive</string>
     <string name="settings_drive_restore_confirm_title">Replace everything?</string>
-    <string name="settings_drive_restore_confirm_body">Restoring overwrites the journey and sketches on this phone with the copy in Drive. Anything on this phone that is not in the backup will be lost.</string>
+    <string name="settings_drive_restore_confirm_body">Restoring overwrites the sketches and rounds on this phone with the copy in Drive. Anything on this phone that is not in the backup will be lost.</string>
     <string name="settings_drive_restore_action">Restore</string>
     <string name="settings_drive_backed_up">Backed up %1$s to Drive</string>
-    <string name="settings_drive_restored">Restored %1$d days and %2$d sketches</string>
+    <string name="settings_drive_restored">Restored %1$d sketches and %2$d photos</string>
     <string name="settings_drive_none">No SketchSeed backup found in your Drive yet.</string>
     <string name="settings_drive_signin_cancelled">Google sign-in was cancelled.</string>
 
@@ -130,41 +96,35 @@
     <string name="settings_file_default_name">sketchseed-backup.zip</string>
     <string name="settings_file_exported">Exported %1$s</string>
     <string name="settings_file_import_confirm_title">Replace everything?</string>
-    <string name="settings_file_import_confirm_body">Restoring from a file overwrites the journey and sketches on this phone. Anything not in that file will be lost.</string>
+    <string name="settings_file_import_confirm_body">Restoring from a file overwrites the sketches and rounds on this phone. Anything not in that file will be lost.</string>
 
     <!-- Reminders -->
-    <string name="reminder_channel_name">Daily reminders</string>
+    <string name="reminder_channel_name">Daily reminder</string>
     <string name="reminder_channel_description">A nudge on days you haven\'t drawn yet.</string>
-    <string name="reminder_morning_title">Today\'s sketch is waiting</string>
-    <string name="reminder_evening_title">Still time to draw today</string>
-    <string name="reminder_night_title">Last chance today</string>
-    <string name="reminder_body">Day %1$d · %2$s</string>
+    <string name="reminder_body">Today: %1$s</string>
 
-    <string name="settings_reminders_header">Reminders</string>
+    <string name="settings_reminders_header">Reminder</string>
     <string name="settings_reminders_title">Remind me to draw</string>
-    <string name="settings_reminders_summary">Three nudges a day at times you choose. Once you\'ve drawn, the rest of the day stays quiet.</string>
-    <string name="settings_reminder_first">First reminder</string>
-    <string name="settings_reminder_second">Second reminder</string>
-    <string name="settings_reminder_third">Third reminder</string>
+    <string name="settings_reminders_summary">One nudge a day, and none once you\'ve drawn. It works best right after something you already do.</string>
     <string name="settings_reminder_pick">Reminder time</string>
     <string name="settings_reminder_set">Set</string>
     <string name="settings_reminders_blocked">Notifications are turned off for Sketch Seed in Android settings, so no reminders can arrive.</string>
     <string name="settings_reminders_open_system">Open notification settings</string>
 
-    <string name="settings_danger_header">Journey</string>
-    <string name="settings_reset_title">Reset the journey</string>
-    <string name="settings_reset_summary">Clears every completion, the streak, and all sketch photos, and starts the hundred again from today. This cannot be undone.</string>
-    <string name="settings_reset_confirm_title">Reset everything?</string>
+    <string name="settings_danger_header">Sketches</string>
+    <string name="settings_reset_title">Delete everything</string>
+    <string name="settings_reset_summary">Clears every sketch, photo and round. Saved tutorials stay. This cannot be undone.</string>
+    <string name="settings_reset_confirm_title">Delete everything?</string>
     <plurals name="settings_reset_confirm_body">
-        <item quantity="one">Your %1$d completed day and its photo will be permanently deleted. You will start again at Day 1.</item>
-        <item quantity="other">All %1$d completed days and their photos will be permanently deleted. You will start again at Day 1.</item>
+        <item quantity="one">Your %1$d sketch and its photo will be permanently deleted.</item>
+        <item quantity="other">All %1$d sketches and their photos will be permanently deleted.</item>
     </plurals>
-    <string name="settings_reset_confirm_action">Reset</string>
+    <string name="settings_reset_confirm_action">Delete</string>
     <string name="cancel">Cancel</string>
 
     <string name="settings_about_header">About</string>
     <string name="settings_about_version">Version %1$s</string>
-    <string name="settings_about_tagline">One prompt a day, for a hundred days.</string>
+    <string name="settings_about_tagline">Small rounds, one sketch at a time.</string>
 
     <!-- Updates -->
     <string name="settings_update_check">Check for updates</string>
@@ -192,7 +152,141 @@
     <string name="settings_update_permission_action">Open settings</string>
     <string name="settings_update_notes">See what changed</string>
 
+    <!-- Tutorials -->
+    <string name="tutorials_title">Tutorials</string>
+    <string name="tutorials_empty">Nothing saved yet. In YouTube, tap Share on a video or playlist and pick Sketch Seed.</string>
+    <string name="tutorial_add">Add a link</string>
+    <string name="tutorial_link_label">YouTube link</string>
+    <string name="tutorial_kind_video">Video</string>
+    <string name="tutorial_kind_playlist">Playlist</string>
+    <string name="tutorial_kind_and_author">%1$s · %2$s</string>
+    <string name="tutorial_untitled">Title not loaded yet</string>
+    <string name="tutorial_remove">Remove this link</string>
+    <string name="tutorial_removed">Removed</string>
+    <string name="tutorial_cannot_open">Nothing on this phone can open that link.</string>
+    <string name="tutorial_choose_title">Save which one?</string>
+    <string name="tutorial_choose_body">This link is a video inside a playlist.</string>
+    <string name="tutorial_choose_video">Just this video</string>
+    <string name="tutorial_choose_playlist">Whole playlist</string>
+    <string name="tutorial_video_saved">Video saved to Sketch Seed</string>
+    <string name="tutorial_playlist_saved">Playlist saved to Sketch Seed</string>
+    <string name="tutorial_already_saved">Already in Sketch Seed</string>
+    <string name="tutorial_not_youtube">That isn\'t a YouTube video or playlist link</string>
+    <string name="tutorial_save_failed">Couldn\'t save that link. Try again.</string>
+
+    <!-- Rounds -->
+    <string name="round_start_title">Start small</string>
+    <string name="round_next_title">Go again?</string>
+    <string name="round_start_body">Pick how long, then get one thing to draw each day. Two minutes is enough, and a missed day just passes.</string>
+    <plurals name="round_sketches_kept">
+        <item quantity="one">Your %1$d sketch so far is safe in Journey, and it counts.</item>
+        <item quantity="other">Your %1$d sketches so far are safe in Journey, and they count.</item>
+    </plurals>
+    <string name="round_over_none">That round went by quietly</string>
+    <plurals name="round_over_made">
+        <item quantity="one">You made %1$d sketch</item>
+        <item quantity="other">You made %1$d sketches</item>
+    </plurals>
+    <string name="round_days_header">How long?</string>
+    <plurals name="round_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="round_days_custom">Custom</string>
+    <string name="round_days_custom_label">Days, up to %1$d</string>
+    <string name="round_skill_header">Practise</string>
+    <string name="round_cue_header">I\'ll draw right after…</string>
+    <string name="round_cue_hint">dinner, chai, brushing my teeth</string>
+    <string name="round_cue_why">Optional. Leave the book and pencil where you\'ll be. Set the reminder time in Settings.</string>
+    <string name="round_watch_header">Watch first</string>
+    <string name="round_watch_pick">Add a video (optional)</string>
+    <string name="round_watch_why">One is plenty. It will sit next to each day\'s prompt.</string>
+    <string name="round_start_action">Start</string>
+    <string name="round_stop">End this round early</string>
+    <string name="round_stop_title">End this round?</string>
+    <string name="round_stop_body">Your sketches stay. You can start a different round straight away.</string>
+    <string name="round_stop_action">End it</string>
+
+    <string name="skill_mix">Surprise me</string>
+    <string name="skill_lines">Lines</string>
+    <string name="skill_shapes">Shapes</string>
+    <string name="skill_proportion">Proportion</string>
+    <string name="skill_shading">Shading</string>
+
+    <string-array name="twists_lines">
+        <item>One line. Don\'t lift the pencil.</item>
+        <item>Look only at the object, never at the paper.</item>
+        <item>Go slowly, as if the pencil is touching its edge.</item>
+        <item>Draw it four times, 30 seconds each.</item>
+        <item>Draw it big, moving your whole arm and not your wrist.</item>
+    </string-array>
+    <string-array name="twists_shapes">
+        <item>Draw only the gaps around it and inside it.</item>
+        <item>Build it from circles, boxes and triangles first.</item>
+        <item>Fill in the whole silhouette. No details.</item>
+        <item>Draw the box it would fit in, then draw it inside.</item>
+        <item>Draw it from directly above.</item>
+    </string-array>
+    <string-array name="twists_proportion">
+        <item>Measure its height against its width with your pencil before you start.</item>
+        <item>Mark the top, bottom, left and right first. Then fill in.</item>
+        <item>Find its halfway point and check what sits there.</item>
+        <item>Draw it upside down.</item>
+        <item>Hold your pencil upright and compare every angle to it.</item>
+    </string-array>
+    <string-array name="twists_shading">
+        <item>Only the shadows. No outlines.</item>
+        <item>Squint, then use just three tones: light, middle, dark.</item>
+        <item>Shade with straight lines that all go the same way.</item>
+        <item>Find the darkest spot and start there.</item>
+        <item>Light it from one side, and draw the shadow it casts.</item>
+    </string-array>
+
+    <!-- Drawing today -->
+    <string name="welcome_back">Welcome back. Here\'s your next one.</string>
+    <string name="sketch_and_days_left">Sketch %1$d · %2$s</string>
+    <plurals name="days_left">
+        <item quantity="one">Last day</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="shuffle">Shuffle (%1$d of %2$d left)</string>
+    <string name="shuffle_none">No shuffles left today</string>
+    <string name="two_minutes_start">Just two minutes</string>
+    <string name="two_minutes_left">%1$d:%2$02d</string>
+    <string name="two_minutes_done">That counts. Stop here or keep going.</string>
+    <string name="watch_then_draw">Watch this, then draw for two minutes</string>
+    <string name="finish_with_photo">Photograph it and finish</string>
+    <string name="finish_without_photo">Finish without a photo</string>
+    <string name="redraw_hint">Again! You first drew this on %1$s. You\'ll see both side by side after.</string>
+    <string name="redraw_then">Then</string>
+    <string name="redraw_now">Now</string>
+
+    <!-- Reference photos -->
+    <string name="references_show">No real one nearby? See photos</string>
+    <string name="references_photo">Photo %1$d of %2$d: %3$s</string>
+    <string name="references_credit">“%1$s” by %2$s · %3$s · Openverse</string>
+    <string name="references_hide">Hide and draw from memory</string>
+    <string name="references_unhide">Show the photos again</string>
+    <string name="references_none">No photos found for this one.</string>
+    <string name="references_failed">Couldn\'t load photos.</string>
+    <string name="references_retry">Try again</string>
+    <string name="references_web">Search the web instead</string>
+
+    <string name="journey_stat_sketches">Sketches</string>
+    <string name="journey_stat_rounds">Rounds</string>
+    <string name="journey_sketch">Sketch %1$d, %2$s</string>
+    <string name="journey_empty">Your sketches will collect here.</string>
+    <string name="tutorials_starters">Good places to start</string>
+
+    <string name="reminder_title">Two minutes of drawing?</string>
+    <string name="reminder_title_after">After %1$s: two minutes of drawing?</string>
+    <string name="reminder_round_over_title">Your round is over</string>
+    <string name="reminder_round_over_body">Come and see what you made.</string>
+    <string name="settings_reminder_time">Time</string>
+    <string name="settings_reminder_cue">Right after…</string>
+    <string name="settings_reminder_cue_none">Not set</string>
+
     <!-- Generic -->
+    <string name="undo">Undo</string>
     <string name="back">Back</string>
-    <string name="close">Close</string>
 </resources>

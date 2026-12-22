@@ -1,6 +1,8 @@
 package com.shivam.sketchseed.backup
 
 import com.shivam.sketchseed.domain.model.DayRecord
+import com.shivam.sketchseed.domain.model.Round
+import com.shivam.sketchseed.tutorials.Tutorial
 import java.io.File
 import kotlinx.serialization.Serializable
 
@@ -18,6 +20,7 @@ data class BackupManifest(
     val createdAtEpochSecond: Long,
     val appVersion: String,
     val packId: String,
+    /** The day of the first sketch. Unused on restore; older apps cannot read an archive without it. */
     val startDateIso: String,
     val recordCount: Int,
     val photoCount: Int,
@@ -33,6 +36,10 @@ data class BackupContents(
     val records: List<DayRecord>,
     /** Extracted sketch files, keyed by the file name the records refer to. */
     val photos: Map<String, File>,
+    /** Null when the archive predates tutorials, which is not the same as having none. */
+    val tutorials: List<Tutorial>? = null,
+    /** Null when the archive predates rounds. */
+    val rounds: List<Round>? = null,
 )
 
 /** Why an archive could not be read. Surfaced to the user, so keep it plain. */

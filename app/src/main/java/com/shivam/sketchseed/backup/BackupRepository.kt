@@ -8,7 +8,7 @@ import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
 import com.shivam.sketchseed.domain.model.DayRecord
-import com.shivam.sketchseed.domain.model.PromptPack
+import com.shivam.sketchseed.tutorials.TutorialRepository
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -33,7 +33,7 @@ sealed interface BackupOutcome {
  * the archive is never kept on the phone, so it costs no permanent storage.
  *
  * Restore **replaces** rather than merges. Merging two journeys would produce a
- * state neither the user nor the streak maths could explain, so the UI asks for
+ * state nobody could explain, so the UI asks for
  * explicit confirmation and this then overwrites wholesale.
  */
 class BackupRepository(
@@ -42,6 +42,7 @@ class BackupRepository(
     private val promptRepository: PromptRepository,
     private val photoStore: PhotoStore,
     private val settingsRepository: SettingsRepository,
+    private val tutorialRepository: TutorialRepository,
     private val drive: DriveClient,
     private val archive: BackupArchive = BackupArchive(),
     private val appVersion: String,
@@ -51,6 +52,8 @@ class BackupRepository(
         val staged = File(context.cacheDir, ARCHIVE_NAME)
         try {
             val records = journeyRepository.records.first()
+            val rounds = journeyRepository.rounds.first()
+            val tutorials = tutorialRepository.tutorials.first()
             val pack = promptRepository.pack()
             val photos = records.flatMap(::photoNamesOf).mapNotNull(photoStore::resolve)
 
@@ -58,12 +61,12 @@ class BackupRepository(
                 createdAtEpochSecond = Instant.now().epochSecond,
                 appVersion = appVersion,
                 packId = pack.packId,
-                startDateIso = effectiveStartDate(pack).toString(),
+                startDateIso = firstSketchDate(records).toString(),
                 recordCount = records.size,
                 photoCount = photos.size,
             )
 
-            staged.outputStream().use { archive.write(it, manifest, records, photos) }
+            staged.outputStream().use { archive.write(it, manifest, records, photos, tutorials, rounds) }
 
             rotatePrevious(token)
             val uploaded = drive.upload(token, ARCHIVE_NAME, staged)
@@ -169,6 +172,8 @@ class BackupRepository(
     suspend fun exportTo(destination: Uri): BackupOutcome = withContext(Dispatchers.IO) {
         try {
             val records = journeyRepository.records.first()
+            val rounds = journeyRepository.rounds.first()
+            val tutorials = tutorialRepository.tutorials.first()
             val pack = promptRepository.pack()
             val photos = records.flatMap(::photoNamesOf).mapNotNull(photoStore::resolve)
 
@@ -176,13 +181,13 @@ class BackupRepository(
                 createdAtEpochSecond = Instant.now().epochSecond,
                 appVersion = appVersion,
                 packId = pack.packId,
-                startDateIso = effectiveStartDate(pack).toString(),
+                startDateIso = firstSketchDate(records).toString(),
                 recordCount = records.size,
                 photoCount = photos.size,
             )
 
             val written = context.contentResolver.openOutputStream(destination)?.use { out ->
-                archive.write(out, manifest, records, photos)
+                archive.write(out, manifest, records, photos, tutorials, rounds)
                 true
             } ?: false
 
@@ -226,12 +231,11 @@ class BackupRepository(
      * Extras carry their own photos, so gathering only [DayRecord.photoFileName]
      * would quietly leave bonus sketches out of every backup.
      */
-    /** This install's day 1, which is what the records were numbered against. */
-    private suspend fun effectiveStartDate(pack: PromptPack): LocalDate =
-        settingsRepository.settings.first().startDate(pack.startDate)
-
     private fun photoNamesOf(record: DayRecord): List<String> =
         listOfNotNull(record.photoFileName) + record.extras.mapNotNull { it.photoFileName }
+
+    private fun firstSketchDate(records: List<DayRecord>): LocalDate =
+        records.minOfOrNull { it.completedOn } ?: LocalDate.now()
 
     /**
      * Replaces the journey with [contents].
@@ -269,13 +273,6 @@ class BackupRepository(
             }
         }
 
-        // Day numbers are counted from the start date, so restoring records
-        // without it would renumber the whole journey against this install's
-        // own day 1 — a backup of day 40 could reappear as day 3.
-        runCatching { LocalDate.parse(contents.manifest.startDateIso) }
-            .onSuccess { settingsRepository.setStartDateOverride(it) }
-            .onFailure { Log.w(TAG, "Backup had no usable start date; keeping this install's", it) }
-
         // Nothing may point at a sketch that is not on disk, so drop references
         // the archive did not carry or that failed to copy — extras included.
         val records = contents.records.map { record ->
@@ -286,7 +283,9 @@ class BackupRepository(
                 },
             )
         }
-        journeyRepository.replaceAll(records)
+        // Rounds go with the sketches: one kept from this phone would describe none of these.
+        journeyRepository.replaceAll(records, contents.rounds.orEmpty())
+        contents.tutorials?.let { tutorialRepository.replaceAll(it) }
 
         // Only now remove what the restored journey no longer refers to.
         photoStore.retainOnly(adopted)

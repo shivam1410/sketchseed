@@ -12,6 +12,7 @@ import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
 import com.shivam.sketchseed.data.appDataStore
+import com.shivam.sketchseed.tutorials.TutorialRepository
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
@@ -64,6 +65,7 @@ class RestoreWithoutPhotosTest {
             promptRepository = PromptRepository(context),
             photoStore = photos,
             settingsRepository = settings,
+            tutorialRepository = TutorialRepository(context.appDataStore),
             drive = DriveClient(),
             archive = BackupArchive(),
             appVersion = "test",

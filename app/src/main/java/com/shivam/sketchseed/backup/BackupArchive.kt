@@ -2,6 +2,8 @@ package com.shivam.sketchseed.backup
 
 import com.shivam.sketchseed.data.appJson
 import com.shivam.sketchseed.domain.model.DayRecord
+import com.shivam.sketchseed.domain.model.Round
+import com.shivam.sketchseed.tutorials.Tutorial
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -20,6 +22,8 @@ import kotlinx.serialization.json.Json
  * ```
  * manifest.json      what this archive is
  * journey.json       the day records
+ * rounds.json        the rounds, absent from older archives
+ * tutorials.json     saved YouTube links, absent from older archives
  * sketches/<name>    one JPEG per photographed day
  * ```
  *
@@ -35,16 +39,22 @@ import kotlinx.serialization.json.Json
 class BackupArchive(private val json: Json = appJson) {
 
     private val recordsSerializer = ListSerializer(DayRecord.serializer())
+    private val roundsSerializer = ListSerializer(Round.serializer())
+    private val tutorialsSerializer = ListSerializer(Tutorial.serializer())
 
     fun write(
         destination: OutputStream,
         manifest: BackupManifest,
         records: List<DayRecord>,
         photos: Collection<File>,
+        tutorials: List<Tutorial>,
+        rounds: List<Round>,
     ) {
         ZipOutputStream(destination.buffered()).use { zip ->
             zip.putEntry(MANIFEST, json.encodeToString(BackupManifest.serializer(), manifest))
             zip.putEntry(JOURNEY, json.encodeToString(recordsSerializer, records))
+            zip.putEntry(ROUNDS, json.encodeToString(roundsSerializer, rounds))
+            zip.putEntry(TUTORIALS, json.encodeToString(tutorialsSerializer, tutorials))
 
             photos.forEach { photo ->
                 if (!photo.isFile) return@forEach
@@ -67,6 +77,8 @@ class BackupArchive(private val json: Json = appJson) {
 
         var manifestJson: String? = null
         var journeyJson: String? = null
+        var tutorialsJson: String? = null
+        var roundsJson: String? = null
         val photos = mutableMapOf<String, File>()
         var totalBytes = 0L
         var entryCount = 0
@@ -86,6 +98,12 @@ class BackupArchive(private val json: Json = appJson) {
 
                         entry.name == JOURNEY ->
                             journeyJson = zip.readBoundedText { totalBytes += it }
+
+                        entry.name == ROUNDS ->
+                            roundsJson = zip.readBoundedText { totalBytes += it }
+
+                        entry.name == TUTORIALS ->
+                            tutorialsJson = zip.readBoundedText { totalBytes += it }
 
                         entry.name.startsWith(SKETCH_DIR) -> {
                             val fileName = entry.name.removePrefix(SKETCH_DIR)
@@ -139,6 +157,14 @@ class BackupArchive(private val json: Json = appJson) {
                 manifest = parsedManifest,
                 records = json.decodeFromString(recordsSerializer, journey),
                 photos = photos,
+                tutorials = tutorialsJson
+                    ?.let { json.decodeFromString(tutorialsSerializer, it) }
+                    ?.filter { it.isValid }
+                    ?.distinctBy { it.id },
+                rounds = roundsJson
+                    ?.let { json.decodeFromString(roundsSerializer, it) }
+                    ?.filter { it.isValid }
+                    ?.map { round -> round.copy(watch = round.watch?.takeIf { it.isValid }) },
             )
         } catch (e: SerializationException) {
             throw BackupFormatException("This backup is damaged and cannot be read.", e)
@@ -197,10 +223,13 @@ class BackupArchive(private val json: Json = appJson) {
     private companion object {
         const val MANIFEST = "manifest.json"
         const val JOURNEY = "journey.json"
+        const val ROUNDS = "rounds.json"
+        const val TUTORIALS = "tutorials.json"
         const val SKETCH_DIR = "sketches/"
 
         const val BUFFER = 16 * 1024
-        const val MAX_ENTRIES = 1_000
+        /** Decades of daily photos. A backup that can be written must also restore. */
+        const val MAX_ENTRIES = 20_000
         const val MAX_TOTAL_BYTES = 512L * 1024 * 1024
         const val MAX_TEXT_BYTES = 8L * 1024 * 1024
         const val MAX_NAME_LENGTH = 128

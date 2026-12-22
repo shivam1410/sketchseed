@@ -2,6 +2,10 @@ package com.shivam.sketchseed.backup
 
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Difficulty
+import com.shivam.sketchseed.domain.model.Round
+import com.shivam.sketchseed.domain.model.Skill
+import com.shivam.sketchseed.tutorials.Tutorial
+import com.shivam.sketchseed.tutorials.TutorialKind
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -9,6 +13,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,8 +52,10 @@ class BackupArchiveTest {
     private fun writeArchive(
         records: List<DayRecord>,
         photos: List<File> = emptyList(),
+        tutorials: List<Tutorial> = emptyList(),
+        rounds: List<Round> = emptyList(),
     ): ByteArray = ByteArrayOutputStream().also { out ->
-        archive.write(out, manifest(photos.size, records.size), records, photos)
+        archive.write(out, manifest(photos.size, records.size), records, photos, tutorials, rounds)
     }.toByteArray()
 
     private fun readArchive(bytes: ByteArray): BackupContents =
@@ -100,6 +107,59 @@ class BackupArchiveTest {
         val restored = readArchive(writeArchive(listOf(record(1)), listOf(present, absent)))
 
         assertEquals(setOf("day-001.jpg"), restored.photos.keys)
+    }
+
+    @Test
+    fun `saved tutorials round trip`() {
+        val saved = listOf(
+            Tutorial(TutorialKind.VIDEO, "dQw4w9WgXcQ", title = "Boxes"),
+            Tutorial(TutorialKind.PLAYLIST, "PLBCF2DAC6FFB574DE"),
+        )
+
+        assertEquals(saved, readArchive(writeArchive(emptyList(), tutorials = saved)).tutorials)
+    }
+
+    @Test
+    fun `rounds round trip, minus any that make no sense`() {
+        val good = Round(
+            id = 1,
+            lengthDays = 7,
+            skill = Skill.SHADING,
+            startedOnEpochDay = 20_667L,
+            watch = Tutorial(TutorialKind.VIDEO, "dQw4w9WgXcQ"),
+        )
+        val badVideo = good.copy(id = 2, watch = Tutorial(TutorialKind.VIDEO, "../x"))
+        val broken = listOf(
+            good.copy(id = 3, lengthDays = Int.MAX_VALUE),
+            good.copy(id = 4, shuffles = -1),
+            good.copy(id = 5, startedOnEpochDay = Long.MAX_VALUE),
+        )
+
+        val restored = readArchive(
+            writeArchive(emptyList(), rounds = listOf(good, badVideo) + broken),
+        ).rounds
+
+        assertEquals(listOf(good, badVideo.copy(watch = null)), restored)
+    }
+
+    @Test
+    fun `an archive from before tutorials and rounds says nothing about them`() {
+        val bytes = zipOf("manifest.json" to validManifestJson(), "journey.json" to "[]")
+
+        // Null, not empty: a restore must leave the saved links alone.
+        assertNull(readArchive(bytes).tutorials)
+        assertNull(readArchive(bytes).rounds)
+    }
+
+    @Test
+    fun `a tutorial with a doctored id is dropped`() {
+        val bytes = zipOf(
+            "manifest.json" to validManifestJson(),
+            "journey.json" to "[]",
+            "tutorials.json" to """[{"kind":"VIDEO","id":"../../evil"}]""",
+        )
+
+        assertEquals(emptyList<Tutorial>(), readArchive(bytes).tutorials)
     }
 
     // ── Rejecting malformed input ────────────────────────────────────────────

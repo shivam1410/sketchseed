@@ -5,6 +5,8 @@ import com.shivam.sketchseed.backup.AutoBackupScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -19,15 +21,19 @@ class SketchSeedApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        scope.launch { container.anchorStartDateOnFirstRun() }
         scheduleBackups()
         scheduleReminders()
+    }
+
+    /** Outlives the screen that asked, since a share closes as soon as it is saved. */
+    fun refreshTutorialDetails() {
+        scope.launch { container.tutorialRepository.fillMissingDetails() }
     }
 
     /**
      * Keeps the daily reminders queued.
      *
-     * Re-scheduling on every launch is harmless — the work is unique per slot —
+     * Re-scheduling on every launch is harmless — the work is unique —
      * and it repairs the case where WorkManager's queue was cleared by the system
      * or an app upgrade.
      */
@@ -47,8 +53,8 @@ class SketchSeedApplication : Application() {
      *
      * Watching the records here rather than calling the scheduler from each
      * screen means every path that changes the journey — finishing a day,
-     * attaching a photo, restoring — schedules a backup, and none can be
-     * forgotten. The first emission is dropped because it is just the initial
+     * attaching a photo, saving a tutorial, restoring — schedules a backup, and
+     * none can be forgotten. The first emission is dropped because it is just the initial
      * read, not a change.
      */
     private fun scheduleBackups() {
@@ -57,7 +63,15 @@ class SketchSeedApplication : Application() {
 
             AutoBackupScheduler.schedulePeriodic(this@SketchSeedApplication)
 
-            container.journeyRepository.records
+            combine(
+                container.journeyRepository.records,
+                container.journeyRepository.rounds,
+                container.tutorialRepository.tutorials,
+                ::Triple,
+            )
+                // Settings share the same store, so without this the timestamp a
+                // backup writes when it finishes would queue the next backup.
+                .distinctUntilChanged()
                 .drop(1)
                 .collect { AutoBackupScheduler.scheduleSoon(this@SketchSeedApplication) }
         }

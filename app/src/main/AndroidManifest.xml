@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Used by Google Drive backup and the update check, and by nothing else.
+    <!-- Used by Google Drive backup, the update check, and the titles and
+         pictures of saved YouTube links, and by nothing else.
          The journey itself never talks to a server: no account, no sync, no
          analytics. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -42,6 +43,22 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Where YouTube's Share button lands. Exported so other apps can reach
+             it, so it trusts nothing it is sent: see YouTubeLink. The empty
+             affinity keeps it out of the main app's task. -->
+        <activity
+            android:name=".ui.tutorials.ShareActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 
