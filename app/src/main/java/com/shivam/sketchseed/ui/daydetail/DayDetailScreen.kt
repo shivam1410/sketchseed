@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -102,7 +104,9 @@ fun DayDetailScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    if (!state.loading) Text(stringResource(R.string.day_detail_title, state.number))
+                    state.pages.getOrNull(state.index)?.let {
+                        Text(stringResource(R.string.day_detail_title, it.number))
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -115,38 +119,67 @@ fun DayDetailScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            state.record?.let { record ->
-                CompletedDay(
-                    record = record,
-                    session = sessionTitle(state.round),
-                    photo = record.photoFileName?.let(resolvePhoto),
-                    earlierPhoto = state.earlier?.photoFileName?.let(resolvePhoto),
-                    savingPhoto = state.savingPhoto,
-                    onAddPhoto = addPhoto,
-                    onRemovePhoto = viewModel::removePhoto,
-                )
+        // The pager needs to know where to start, so it waits for the sketches.
+        if (state.pages.isNotEmpty()) {
+            val pager = rememberPagerState(initialPage = state.index) { state.pages.size }
 
-                Spacer(Modifier.height(32.dp))
-
-                ExtraSketchesSection(
-                    extras = record.extras,
-                    resolvePhoto = resolvePhoto,
-                    onAdd = viewModel.extras::start,
-                    onRemove = { id ->
-                        record.extras.firstOrNull { it.id == id }?.let(viewModel.extras::remove)
-                    },
-                )
+            LaunchedEffect(pager.currentPage) {
+                state.pages.getOrNull(pager.currentPage)?.let { viewModel.show(it.record.day) }
             }
 
-            Spacer(Modifier.height(40.dp))
+            HorizontalPager(
+                state = pager,
+                // The neighbours are ready before the finger moves.
+                beyondViewportPageCount = 1,
+                // The spinner belongs to this sketch, so stay on it until the photo is saved.
+                userScrollEnabled = !state.savingPhoto,
+                key = { state.pages[it].record.day },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) { index ->
+                val page = state.pages[index]
+                // Mid-swipe the page touched may not be the settled one, so say which it is.
+                fun onThisPage(action: () -> Unit): () -> Unit = {
+                    viewModel.show(page.record.day)
+                    action()
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CompletedDay(
+                        record = page.record,
+                        session = sessionTitle(page.round),
+                        photo = page.record.photoFileName?.let(resolvePhoto),
+                        earlierPhoto = page.earlier?.photoFileName?.let(resolvePhoto),
+                        savingPhoto = state.savingPhoto,
+                        onAddPhoto = onThisPage(addPhoto),
+                        onRemovePhoto = onThisPage(viewModel::removePhoto),
+                    )
+
+                    if (page.canAddExtra || page.record.extras.isNotEmpty()) {
+                        Spacer(Modifier.height(32.dp))
+
+                        ExtraSketchesSection(
+                            extras = page.record.extras,
+                            resolvePhoto = resolvePhoto,
+                            onAdd = if (page.canAddExtra) onThisPage(viewModel.extras::start) else null,
+                            onRemove = { id ->
+                                viewModel.show(page.record.day)
+                                page.record.extras.firstOrNull { it.id == id }
+                                    ?.let(viewModel.extras::remove)
+                            },
+                            isToday = page.isToday,
+                        )
+                    }
+
+                    Spacer(Modifier.height(40.dp))
+                }
+            }
         }
     }
 

@@ -41,9 +41,6 @@ class SketchReminders(private val context: Context) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
-    /** False when the user has turned the app's notifications off in system settings. */
-    val enabledInSystemSettings: Boolean get() = manager.areNotificationsEnabled()
-
     /**
      * Creates the reminder channel, retiring the earlier one.
      *

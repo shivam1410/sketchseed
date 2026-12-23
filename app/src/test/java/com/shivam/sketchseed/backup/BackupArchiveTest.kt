@@ -126,20 +126,31 @@ class BackupArchiveTest {
             lengthDays = 7,
             skill = Skill.SHADING,
             startedOnEpochDay = 20_667L,
-            watch = Tutorial(TutorialKind.VIDEO, "dQw4w9WgXcQ"),
         )
-        val badVideo = good.copy(id = 2, watch = Tutorial(TutorialKind.VIDEO, "../x"))
         val broken = listOf(
             good.copy(id = 3, lengthDays = Int.MAX_VALUE),
             good.copy(id = 4, shuffles = -1),
             good.copy(id = 5, startedOnEpochDay = Long.MAX_VALUE),
         )
 
-        val restored = readArchive(
-            writeArchive(emptyList(), rounds = listOf(good, badVideo) + broken),
-        ).rounds
+        val restored = readArchive(writeArchive(emptyList(), rounds = listOf(good) + broken)).rounds
 
-        assertEquals(listOf(good, badVideo.copy(watch = null)), restored)
+        assertEquals(listOf(good), restored)
+    }
+
+    @Test
+    fun `a round that had a video attached still restores`() {
+        val bytes = zipOf(
+            "manifest.json" to validManifestJson(),
+            "journey.json" to "[]",
+            "rounds.json" to """[{"id":1,"lengthDays":7,"startedOnEpochDay":20667,
+                "watch":{"kind":"VIDEO","id":"dQw4w9WgXcQ"},"title":"Hands"}]""",
+        )
+
+        assertEquals(
+            listOf(Round(id = 1, lengthDays = 7, startedOnEpochDay = 20_667L, title = "Hands")),
+            readArchive(bytes).rounds,
+        )
     }
 
     @Test

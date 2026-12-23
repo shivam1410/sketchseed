@@ -16,7 +16,6 @@ import com.shivam.sketchseed.backup.AutoBackupScheduler
 import com.shivam.sketchseed.backup.BackupOutcome
 import com.shivam.sketchseed.data.PhotoUsage
 import com.shivam.sketchseed.data.Settings
-import com.shivam.sketchseed.domain.model.Round
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,21 +27,10 @@ import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val settings: Settings = Settings(),
-    /** The session running now, whose reminders can be changed here. */
-    val round: Round? = null,
-    val reminderTimes: List<Int> = emptyList(),
     val usage: PhotoUsage = PhotoUsage(),
     val completedCount: Int = 0,
     val busy: Boolean = false,
     val driveBusy: Boolean = false,
-    /** False when Android has notifications switched off for the whole app. */
-    val notificationsAllowed: Boolean = true,
-)
-
-private data class Flags(
-    val busy: Boolean,
-    val driveBusy: Boolean,
-    val notificationsAllowed: Boolean,
 )
 
 /** What to do once a Drive token is in hand. */
@@ -53,7 +41,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val usage = MutableStateFlow(PhotoUsage())
     private val busy = MutableStateFlow(false)
     private val driveBusy = MutableStateFlow(false)
-    private val notificationsAllowed = MutableStateFlow(true)
 
     /** Set when Google needs the user to approve Drive access. */
     private val _consentRequest = MutableStateFlow<PendingIntent?>(null)
@@ -70,26 +57,21 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         refreshUsage()
-        refreshNotificationState()
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         container.settingsRepository.settings,
         container.journeyRepository.records.map { it.size },
-        container.journeyRepository.rounds,
         usage,
-        combine(busy, driveBusy, notificationsAllowed, ::Flags),
-    ) { settings, completed, rounds, photoUsage, flags ->
-        val round = rounds.lastOrNull()?.takeIf { it.isActive(container.today()) }
+        busy,
+        driveBusy,
+    ) { settings, completed, photoUsage, busy, driveBusy ->
         SettingsUiState(
             settings = settings,
-            round = round,
-            reminderTimes = if (round == null) emptyList() else settings.remindersFor(round),
             usage = photoUsage,
             completedCount = completed,
-            busy = flags.busy,
-            driveBusy = flags.driveBusy,
-            notificationsAllowed = flags.notificationsAllowed,
+            busy = busy,
+            driveBusy = driveBusy,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -108,16 +90,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 AutoBackupScheduler.cancel(container.appContext)
             }
         }
-    }
-
-    fun setReminders(minutes: List<Int>) {
-        viewModelScope.launch { container.journeyRepository.setReminders(minutes) }
-    }
-
-    /** Re-read on resume, since the user may have changed it in system settings. */
-    fun refreshNotificationState() {
-        notificationsAllowed.value =
-            container.reminders.permitted && container.reminders.enabledInSystemSettings
     }
 
     // ── Google Drive ─────────────────────────────────────────────────────────

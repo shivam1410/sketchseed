@@ -2,6 +2,7 @@ package com.shivam.sketchseed.ui.daydetail
 
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
@@ -14,7 +15,8 @@ import com.shivam.sketchseed.SketchSeedApplication
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.ui.extras.ExtraSketchEditor
-import com.shivam.sketchseed.ui.journey.numbered
+import com.shivam.sketchseed.ui.journey.bySession
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,15 +25,43 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class DayDetailUiState(
-    val loading: Boolean = true,
+/** One sketch, as a page to swipe through. */
+data class SketchPage(
     /** Which sketch this was, counting from the first. */
-    val number: Int = 0,
-    val record: DayRecord? = null,
+    val number: Int,
+    val record: DayRecord,
     /** The session it was drawn in, or null for one from before sessions. */
-    val round: Round? = null,
+    val round: Round?,
     /** The one it drew again, if it did. */
-    val earlier: DayRecord? = null,
+    val earlier: DayRecord?,
+    val isToday: Boolean,
+    /** Recent enough that a sketch may still be waiting for its photo. */
+    val canAddExtra: Boolean,
+)
+
+/** How many days back another sketch can still be added. */
+private const val ADD_EXTRA_DAYS = 2L
+
+/** In the order Journey lays them out, so swiping goes where the grid says it will. */
+fun List<DayRecord>.pages(rounds: List<Round>, today: LocalDate): List<SketchPage> =
+    bySession(rounds).flatMap { session ->
+        session.sketches.map { sketch ->
+            SketchPage(
+                number = sketch.number,
+                record = sketch.record,
+                round = session.round,
+                earlier = firstOrNull { it.day == sketch.record.redrawOf },
+                isToday = sketch.record.completedOn == today,
+                canAddExtra = !sketch.record.completedOn.plusDays(ADD_EXTRA_DAYS).isBefore(today),
+            )
+        }
+    }
+
+data class DayDetailUiState(
+    /** Empty while loading. */
+    val pages: List<SketchPage> = emptyList(),
+    /** Where in [pages] the sketch on screen is. */
+    val index: Int = 0,
     val savingPhoto: Boolean = false,
     @param:StringRes val errorMessage: Int? = null,
 )
@@ -43,8 +73,14 @@ private data class Transient(
 
 class DayDetailViewModel(
     private val container: AppContainer,
-    private val day: Int,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
+
+    /**
+     * The sketch on screen. Kept in saved state because the process can die behind the
+     * camera, and the photo must come back to the sketch that was swiped to.
+     */
+    private val shownDay: StateFlow<Int> = savedState.getStateFlow(ARG_DAY, 1)
 
     private val savingPhoto = MutableStateFlow(false)
     private val errorMessage = MutableStateFlow<Int?>(null)
@@ -53,7 +89,7 @@ class DayDetailViewModel(
     val extras = ExtraSketchEditor(
         container = container,
         scope = viewModelScope,
-        day = { day },
+        day = { shownDay.value },
         today = container.today,
         onError = { errorMessage.value = it },
     )
@@ -63,15 +99,13 @@ class DayDetailViewModel(
     val uiState: StateFlow<DayDetailUiState> = combine(
         container.journeyRepository.records,
         container.journeyRepository.rounds,
+        shownDay,
         transient,
-    ) { records, rounds, flags ->
-        val sketch = records.numbered().firstOrNull { it.record.day == day }
+    ) { records, rounds, day, flags ->
+        val pages = records.pages(rounds, container.today())
         DayDetailUiState(
-            loading = false,
-            number = sketch?.number ?: 0,
-            record = sketch?.record,
-            round = rounds.firstOrNull { it.id == sketch?.record?.roundId },
-            earlier = records.firstOrNull { it.day == sketch?.record?.redrawOf },
+            pages = pages,
+            index = pages.indexOfFirst { it.record.day == day }.coerceAtLeast(0),
             savingPhoto = flags.savingPhoto,
             errorMessage = flags.errorMessage,
         )
@@ -81,7 +115,13 @@ class DayDetailViewModel(
         initialValue = DayDetailUiState(),
     )
 
+    /** Swiped to another sketch. */
+    fun show(day: Int) {
+        savedState[ARG_DAY] = day
+    }
+
     fun onSketchCaptured(uri: Uri) {
+        val day = shownDay.value
         viewModelScope.launch {
             savingPhoto.value = true
             try {
@@ -91,7 +131,7 @@ class DayDetailViewModel(
                     errorMessage.value = R.string.photo_save_failed
                     return@launch
                 }
-                uiState.value.record?.photoFileName?.let { container.photoStore.delete(it) }
+                deletePhotoOf(day)
                 container.journeyRepository.setPhoto(day, fileName, takenAt)
             } finally {
                 savingPhoto.value = false
@@ -100,10 +140,18 @@ class DayDetailViewModel(
     }
 
     fun removePhoto() {
+        val day = shownDay.value
         viewModelScope.launch {
-            uiState.value.record?.photoFileName?.let { container.photoStore.delete(it) }
+            deletePhotoOf(day)
             container.journeyRepository.setPhoto(day, null)
         }
+    }
+
+    private suspend fun deletePhotoOf(day: Int) {
+        container.journeyRepository.records.first()
+            .firstOrNull { it.day == day }
+            ?.photoFileName
+            ?.let { container.photoStore.delete(it) }
     }
 
     fun dismissError() {
@@ -118,8 +166,7 @@ class DayDetailViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
                         as SketchSeedApplication
-                val day = createSavedStateHandle().get<Int>(ARG_DAY) ?: 1
-                DayDetailViewModel(app.container, day)
+                DayDetailViewModel(app.container, createSavedStateHandle())
             }
         }
     }

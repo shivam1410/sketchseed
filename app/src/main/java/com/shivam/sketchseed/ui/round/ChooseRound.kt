@@ -8,25 +8,18 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,12 +36,9 @@ import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.domain.model.Skill
-import com.shivam.sketchseed.tutorials.StarterTutorial
-import com.shivam.sketchseed.tutorials.Tutorial
 import com.shivam.sketchseed.ui.components.ReminderTimes
 import com.shivam.sketchseed.ui.components.SectionHeader
 import com.shivam.sketchseed.ui.today.TodayMode
-import com.shivam.sketchseed.ui.tutorials.TutorialRow
 import java.io.File
 
 /** What someone settled on for their next round. */
@@ -57,7 +47,6 @@ data class RoundChoice(
     val days: Int,
     val reminders: List<Int>,
     val skill: Skill,
-    val watch: Tutorial?,
 )
 
 private val LENGTHS = listOf(7, 21, 30)
@@ -66,8 +55,6 @@ private val LENGTHS = listOf(7, 21, 30)
 @Composable
 fun ChooseRoundBlock(
     mode: TodayMode.Choose,
-    starters: List<StarterTutorial>,
-    saved: List<Tutorial>,
     initialReminders: List<Int>,
     resolvePhoto: (String) -> File?,
     onOpenSketch: (Int) -> Unit,
@@ -115,7 +102,7 @@ fun ChooseRoundBlock(
     }
 
     Spacer(Modifier.height(28.dp))
-    RoundForm((mode.previous?.id ?: 0) + 1, starters, saved, initialReminders, onStart)
+    RoundForm((mode.previous?.id ?: 0) + 1, initialReminders, onStart)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -168,24 +155,16 @@ private fun RoundSummary(
 @Composable
 private fun RoundForm(
     number: Int,
-    starters: List<StarterTutorial>,
-    saved: List<Tutorial>,
     initialReminders: List<Int>,
     onStart: (RoundChoice) -> Unit,
 ) {
     var days by rememberSaveable { mutableStateOf<Int?>(LENGTHS.first()) }
     var custom by rememberSaveable { mutableStateOf("") }
     var skill by rememberSaveable { mutableStateOf(Skill.MIX) }
-    var watchId by rememberSaveable { mutableStateOf<String?>(null) }
     var title by rememberSaveable { mutableStateOf("") }
     var reminders by rememberSaveable { mutableStateOf(initialReminders) }
     var showMore by rememberSaveable { mutableStateOf(false) }
-    var picking by remember { mutableStateOf(false) }
 
-    // Whatever suits the chosen skill first, then the user's own.
-    val videos = (starters.filter { it.skill == skill }.map { it.tutorial } + saved)
-        .distinctBy { it.id }
-    val watch = videos.firstOrNull { it.id == watchId }
     val length = days ?: custom.toIntOrNull()?.takeIf { it in 1..Round.MAX_DAYS }
 
     Column(Modifier.fillMaxWidth()) {
@@ -228,7 +207,7 @@ private fun RoundForm(
         SectionHeader(stringResource(R.string.settings_reminders_header))
         ReminderTimes(times = reminders, onChange = { reminders = it })
 
-        // Folded away: none of it needs deciding to begin.
+        // Folded away: it does not need deciding to begin.
         TextButton(onClick = { showMore = !showMore }) {
             Text(stringResource(if (showMore) R.string.round_fewer_options else R.string.round_more_options))
         }
@@ -245,49 +224,15 @@ private fun RoundForm(
                     )
                 }
             }
-
-            Spacer(Modifier.height(20.dp))
-            SectionHeader(stringResource(R.string.round_watch_header))
-            if (watch == null) {
-                TextButton(onClick = { picking = true }) { Text(stringResource(R.string.round_watch_pick)) }
-            } else {
-                TutorialRow(tutorial = watch, onOpen = { picking = true }, onRemove = { watchId = null })
-            }
         }
 
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = { length?.let { onStart(RoundChoice(title, it, reminders, skill, watch)) } },
+            onClick = { length?.let { onStart(RoundChoice(title, it, reminders, skill)) } },
             enabled = length != null,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.round_start_action))
-        }
-    }
-
-    if (picking) {
-        WatchPicker(
-            videos = videos,
-            onPick = {
-                watchId = it.id
-                picking = false
-            },
-            onDismiss = { picking = false },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun WatchPicker(
-    videos: List<Tutorial>,
-    onPick: (Tutorial) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        LazyColumn(Modifier.padding(bottom = 24.dp)) {
-            item { ListItem(headlineContent = { Text(stringResource(R.string.round_watch_why)) }) }
-            items(videos, key = { it.id }) { TutorialRow(tutorial = it, onOpen = { onPick(it) }) }
         }
     }
 }

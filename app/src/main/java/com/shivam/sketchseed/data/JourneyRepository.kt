@@ -11,7 +11,6 @@ import com.shivam.sketchseed.domain.model.ExtraSketch
 import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.domain.model.Skill
-import com.shivam.sketchseed.tutorials.Tutorial
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -92,7 +91,6 @@ class JourneyRepository(
         lengthDays: Int,
         skill: Skill,
         startsOn: LocalDate,
-        watch: Tutorial? = null,
         title: String = "",
         reminders: List<Int>? = null,
     ) = mutateRounds { current ->
@@ -102,7 +100,6 @@ class JourneyRepository(
             lengthDays = lengthDays.coerceIn(1, Round.MAX_DAYS),
             skill = skill,
             startedOnEpochDay = startsOn.toEpochDay(),
-            watch = watch,
             title = title.trim().take(Round.MAX_TITLE),
             reminders = reminders?.let(Round::tidyReminders),
         )
@@ -110,9 +107,6 @@ class JourneyRepository(
 
     /** Swaps today's prompt for another, while there are shuffles left. */
     suspend fun shuffle(today: LocalDate) = mutateLatestRound { it.shuffled(today) }
-
-    suspend fun setReminders(minutes: List<Int>) =
-        mutateLatestRound { it.copy(reminders = Round.tidyReminders(minutes)) }
 
     suspend fun renameRound(id: Int, title: String) = mutateRounds { rounds ->
         rounds.map { if (it.id == id) it.copy(title = title.trim().take(Round.MAX_TITLE)) else it }

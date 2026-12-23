@@ -166,7 +166,6 @@ class BackupArchive(private val json: Json = appJson) {
                     ?.filter { it.isValid }
                     ?.map { round ->
                         round.copy(
-                            watch = round.watch?.takeIf { it.isValid },
                             title = round.title.take(Round.MAX_TITLE),
                             reminders = round.reminders?.let(Round::tidyReminders),
                         )

@@ -66,9 +66,9 @@ decided once, when it's written, and never re-derived.
 - **Journey** — everything you have drawn, newest first, under the session it was drawn in.
   A session can be renamed here.
 - **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
-  if the photo says so, and anything extra from that day.
+  if the photo says so, and anything extra from that day. Swipe sideways for the one before or after.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.
-- **Settings** — this session's reminders, Drive backup, export and import, the update check, and delete.
+- **Settings** — Drive backup, export and import, the update check, and delete.
 
 ## Reference photos
 
@@ -98,9 +98,7 @@ that has been checked, rather than from whatever arrived.
 Saving never waits for the network. The title comes from YouTube's public oEmbed endpoint
 afterwards; share something offline and it is named the next time you open the screen.
 
-Eleven hand-picked tutorials come with the app, in `assets/tutorials.json`. Any
-tutorial, bundled or your own, can be attached to a session, and then sits beside each day's prompt:
-watch this, then draw for two minutes.
+Eleven hand-picked tutorials come with the app, in `assets/tutorials.json`.
 
 ## Capturing a sketch
 
@@ -162,9 +160,8 @@ no account, no Drive scope, restorable into any build.
 
 ## Reminders
 
-Each session has its own, from none to ten a day. You pick the times when you start it, and
-can change them in Settings while it runs. A new session starts with the last one's times;
-the first gets a single one at 6pm.
+Each session has its own, from none to ten a day. You pick the times when you start it.
+A new session starts with the last one's times; the first gets a single one at 6pm.
 
 **Nothing arrives once you have drawn.** That is decided when the reminder fires, not by
 cancelling anything when you finish, so it holds however the day played out. The day after a
@@ -172,8 +169,7 @@ session runs out it says so, once, and then stays quiet until you start another.
 
 WorkManager rather than exact alarms. A drawing reminder is fine arriving a few minutes
 late, and this survives reboots and Doze without the exact-alarm permission Android now
-guards closely. Denying the notification permission costs only the reminders; Settings
-says so plainly rather than listing times at which nothing arrives.
+guards closely. Denying the notification permission costs only the reminders.
 
 **A nudge more than two hours from its time is dropped.** Inexactness is the price of
 not using exact alarms, but Doze, battery saver or an app upgrade can hold a job for
@@ -257,7 +253,8 @@ once verified, so an interrupted transfer can never be mistaken for a finished f
 ## Extra sketches
 
 Some prompts take a minute. A finished day can hold any number of **extra sketches**,
-each with a title and an optional photo, from either the home screen or day detail.
+each with a title and an optional photo, from the home screen, or from
+the sketch itself for two days after. Older days show their extras and nothing to add.
 
 They never add to the count, so one a day keeps meaning one a day.
 

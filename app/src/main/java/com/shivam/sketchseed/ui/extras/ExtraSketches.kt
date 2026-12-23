@@ -55,19 +55,23 @@ private val ADDED_DATE: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(Fo
 fun ExtraSketchesSection(
     extras: List<ExtraSketch>,
     resolvePhoto: (String) -> File?,
-    onAdd: () -> Unit,
+    /** Null on a day too long ago to add to. */
+    onAdd: (() -> Unit)?,
     onRemove: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isToday: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         HorizontalDivider()
         Spacer(Modifier.height(24.dp))
 
-        SectionHeader(stringResource(R.string.extras_header))
+        SectionHeader(
+            stringResource(if (isToday) R.string.extras_header else R.string.extras_header_past),
+        )
 
         Text(
             text = if (extras.isEmpty()) {
-                stringResource(R.string.extras_empty)
+                stringResource(if (isToday) R.string.extras_empty else R.string.extras_empty_past)
             } else {
                 pluralStringResource(R.plurals.extras_count, extras.size, extras.size)
             },
@@ -86,12 +90,14 @@ fun ExtraSketchesSection(
             )
         }
 
-        Spacer(Modifier.height(24.dp))
+        if (onAdd != null) {
+            Spacer(Modifier.height(24.dp))
 
-        OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.extras_add))
+            OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.extras_add))
+            }
         }
     }
 }

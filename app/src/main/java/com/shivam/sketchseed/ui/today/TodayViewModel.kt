@@ -13,8 +13,6 @@ import com.shivam.sketchseed.R
 import com.shivam.sketchseed.SketchSeedApplication
 import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.references.ReferencePhoto
-import com.shivam.sketchseed.tutorials.StarterTutorial
-import com.shivam.sketchseed.tutorials.Tutorial
 import com.shivam.sketchseed.ui.extras.ExtraSketchEditor
 import com.shivam.sketchseed.ui.round.RoundChoice
 import com.shivam.sketchseed.ui.round.twists
@@ -37,18 +35,10 @@ data class ReferenceState(
 data class TodayUiState(
     val mode: TodayMode = TodayMode.Loading,
     val references: ReferenceState? = null,
-    /** Everything a round could have attached to it: the bundled ones and the user's own. */
-    val starters: List<StarterTutorial> = emptyList(),
-    val saved: List<Tutorial> = emptyList(),
     /** What a new round starts with: the same times as the last one. */
     val reminderTimes: List<Int> = emptyList(),
     val savingPhoto: Boolean = false,
     @param:StringRes val errorMessage: Int? = null,
-)
-
-private data class Bundled(
-    val prompts: List<Prompt> = emptyList(),
-    val starters: List<StarterTutorial> = emptyList(),
 )
 
 private data class Transient(
@@ -59,7 +49,7 @@ private data class Transient(
 
 class TodayViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val bundled = MutableStateFlow(Bundled())
+    private val prompts = MutableStateFlow(emptyList<Prompt>())
     private val today = MutableStateFlow(container.today())
     private val transient = MutableStateFlow(Transient())
 
@@ -80,14 +70,11 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch {
             try {
-                bundled.value = Bundled(
-                    prompts = container.promptRepository.pack().prompts,
-                    starters = container.starterTutorials.load(),
-                )
+                prompts.value = container.promptRepository.pack().prompts
             } catch (e: IOException) {
-                // Only thrown when a bundled asset is broken, which is a packaging
+                // Only thrown when the bundled pack is broken, which is a packaging
                 // fault rather than something the user can act on.
-                Log.e(TAG, "Bundled content could not be loaded", e)
+                Log.e(TAG, "Prompts could not be loaded", e)
             }
         }
     }
@@ -95,25 +82,21 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
     private val mode = combine(
         container.journeyRepository.records,
         container.journeyRepository.rounds,
-        bundled,
+        prompts,
         today,
-    ) { records, rounds, content, now ->
-        TodayMode.of(records, rounds.lastOrNull(), content.prompts, now)
+    ) { records, rounds, prompts, now ->
+        TodayMode.of(records, rounds.lastOrNull(), prompts, now)
     }
 
     val uiState: StateFlow<TodayUiState> = combine(
         mode,
-        bundled,
-        container.tutorialRepository.tutorials,
         container.settingsRepository.settings,
         transient,
-    ) { mode, content, saved, settings, flags ->
+    ) { mode, settings, flags ->
         TodayUiState(
             mode = mode,
             references = flags.references
                 ?.takeIf { it.subject == (mode as? TodayMode.Draw)?.daily?.prompt?.text },
-            starters = content.starters,
-            saved = saved,
             reminderTimes = settings.remindersFor((mode as? TodayMode.Choose)?.previous),
             savingPhoto = flags.savingPhoto,
             errorMessage = flags.errorMessage,
@@ -140,7 +123,6 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
                 skill = choice.skill,
                 // Today is already spent, so it should not come out of the new round.
                 startsOn = if (drawnToday) now.plusDays(1) else now,
-                watch = choice.watch,
                 title = choice.title,
                 reminders = choice.reminders,
             )

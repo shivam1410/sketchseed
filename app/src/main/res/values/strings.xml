@@ -49,7 +49,9 @@
 
     <!-- Extra sketches: bonus drawings on an already-finished day -->
     <string name="extras_header">Also drawn today</string>
+    <string name="extras_header_past">Also drawn that day</string>
     <string name="extras_empty">Finished early? Anything else you draw today can live here.</string>
+    <string name="extras_empty_past">Drew anything else that day? It can live here.</string>
     <plurals name="extras_count">
         <item quantity="one">%1$d extra sketch</item>
         <item quantity="other">%1$d extra sketches</item>
@@ -104,11 +106,8 @@
     <string name="reminder_body">Today: %1$s</string>
 
     <string name="settings_reminders_header">Reminders</string>
-    <string name="settings_reminders_summary">For “%1$s”. They stop for the day once you\'ve drawn.</string>
     <string name="settings_reminder_pick">Reminder time</string>
     <string name="settings_reminder_set">Set</string>
-    <string name="settings_reminders_blocked">Notifications are turned off for Sketch Seed in Android settings, so no reminders can arrive.</string>
-    <string name="settings_reminders_open_system">Open notification settings</string>
 
     <string name="settings_danger_header">Sketches</string>
     <string name="settings_reset_title">Delete everything</string>
@@ -196,9 +195,6 @@
     <string name="round_more_options">More options</string>
     <string name="round_fewer_options">Fewer options</string>
     <string name="round_skill_header">Practise</string>
-    <string name="round_watch_header">Watch first</string>
-    <string name="round_watch_pick">Add a video (optional)</string>
-    <string name="round_watch_why">One is plenty. It will sit next to each day\'s prompt.</string>
     <string name="round_start_action">Start</string>
     <string name="round_stop">End this session early</string>
     <string name="round_stop_title">End this session?</string>
@@ -252,7 +248,6 @@
     <string name="two_minutes_start">Just two minutes</string>
     <string name="two_minutes_left">%1$d:%2$02d</string>
     <string name="two_minutes_done">That counts. Stop here or keep going.</string>
-    <string name="watch_then_draw">Watch this, then draw for two minutes</string>
     <string name="finish_with_photo">Photograph it and finish</string>
     <string name="finish_without_photo">Finish without a photo</string>
     <string name="redraw_hint">Again! You first drew this on %1$s. You\'ll see both side by side after.</string>
@@ -296,7 +291,6 @@
     <string name="reminders_none">No reminders for this session.</string>
     <string name="reminders_add">Add a time</string>
     <string name="reminders_remove">Remove %1$s</string>
-    <string name="settings_reminders_no_session">You choose the times when you start a session.</string>
 
     <!-- Generic -->
     <string name="undo">Undo</string>

@@ -1,6 +1,5 @@
 package com.shivam.sketchseed.domain.model
 
-import com.shivam.sketchseed.tutorials.Tutorial
 import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
@@ -23,8 +22,6 @@ data class Round(
     val startedOnEpochDay: Long,
     /** Ended by hand before its last day. */
     val stopped: Boolean = false,
-    /** A video to watch before drawing. */
-    val watch: Tutorial? = null,
     val shuffledOnEpochDay: Long? = null,
     val shuffles: Int = 0,
     /** What the user called it. Blank for one they left unnamed. */

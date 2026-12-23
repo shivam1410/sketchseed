@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings as AndroidSettings
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.util.Log
@@ -62,9 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shivam.sketchseed.BuildConfig
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.data.Settings
-import com.shivam.sketchseed.ui.components.ReminderTimes
 import com.shivam.sketchseed.ui.components.SectionHeader
-import com.shivam.sketchseed.ui.round.sessionTitle
 import com.shivam.sketchseed.update.UpdateChecker
 
 private const val TAG = "SettingsScreen"
@@ -140,11 +137,9 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmingReset by remember { mutableStateOf(false) }
 
-    // The user may flip notifications in system settings and come straight back.
-    // The update check rides along: this is the moment the screen is in front of
-    // someone, and UpdateFlow decides whether enough time has passed to ask.
+    // This is the moment the screen is in front of someone, and UpdateFlow decides
+    // whether enough time has passed to ask.
     LifecycleResumeEffect(viewModel) {
-        viewModel.refreshNotificationState()
         // The install permission may have been granted while we were away.
         viewModel.update.refreshInstallPermission()
         viewModel.update.checkOnOpen()
@@ -328,51 +323,6 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.settings_file_import))
-            }
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(24.dp))
-
-            // ── Reminders ────────────────────────────────────────────────────
-            SectionHeader(stringResource(R.string.settings_reminders_header))
-
-            val round = state.round
-            if (round == null) {
-                Text(
-                    text = stringResource(R.string.settings_reminders_no_session),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = stringResource(R.string.settings_reminders_summary, sessionTitle(round)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                ReminderTimes(times = state.reminderTimes, onChange = viewModel::setReminders)
-            }
-
-            // Saying so beats a list of times at which nothing arrives.
-            if (state.reminderTimes.isNotEmpty() && !state.notificationsAllowed) {
-                Text(
-                    text = stringResource(R.string.settings_reminders_blocked),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { openAppNotificationSettings(context) }) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_reminders_open_system),
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
             }
 
             Spacer(Modifier.height(24.dp))
@@ -661,29 +611,3 @@ private fun openIntent(context: Context, intent: Intent) {
 
 private fun Modifier.clickableIfNotBusy(busy: Boolean, onClick: () -> Unit): Modifier =
     this.clickable(enabled = !busy, onClick = onClick)
-
-/**
- * Opens this app's notification settings.
- *
- * APP_NOTIFICATION_SETTINGS lands directly on the right screen; the app-details
- * page is the fallback for anything that does not honour it.
- */
-private fun openAppNotificationSettings(context: Context) {
-    val candidates = listOf(
-        Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
-            .putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName),
-        Intent(
-            AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            "package:${context.packageName}".toUri(),
-        ),
-    )
-    for (intent in candidates) {
-        try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return
-        } catch (e: ActivityNotFoundException) {
-            Log.d(TAG, "Settings screen ${intent.action} not present", e)
-        }
-    }
-    Log.w(TAG, "No notification settings screen could be opened")
-}

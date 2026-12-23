@@ -35,12 +35,10 @@ import androidx.compose.ui.unit.dp
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.DailyPrompt
 import com.shivam.sketchseed.domain.model.Round
-import com.shivam.sketchseed.tutorials.Tutorial
 import com.shivam.sketchseed.ui.round.label
 import com.shivam.sketchseed.ui.round.sessionTitle
 import com.shivam.sketchseed.ui.round.twists
 import com.shivam.sketchseed.ui.theme.OverlineStyle
-import com.shivam.sketchseed.ui.tutorials.TutorialRow
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
@@ -55,7 +53,6 @@ fun DrawBlock(
     savingPhoto: Boolean,
     references: @Composable () -> Unit,
     onShuffle: () -> Unit,
-    onWatch: (Tutorial) -> Unit,
     onMarkDone: () -> Unit,
     onAddPhoto: () -> Unit,
     onStopRound: () -> Unit,
@@ -113,16 +110,6 @@ fun DrawBlock(
     TwistCard(daily)
     Spacer(Modifier.height(12.dp))
     TwoMinutes(subject = daily.prompt.text)
-
-    mode.round.watch?.let { video ->
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.watch_then_draw),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TutorialRow(tutorial = video, onOpen = { onWatch(video) })
-    }
 
     Spacer(Modifier.height(12.dp))
     references()

@@ -31,8 +31,8 @@ data class ExtraDraft(
  * two copies of "save the photo, then commit, and clean up the orphan if the
  * user backs out" is two places for that cleanup to rot.
  *
- * [day] is a supplier because Today's day number moves with the calendar while
- * day detail's is fixed.
+ * [day] is a supplier because Today's day number moves with the calendar and day
+ * detail's with each swipe.
  */
 class ExtraSketchEditor(
     private val container: AppContainer,

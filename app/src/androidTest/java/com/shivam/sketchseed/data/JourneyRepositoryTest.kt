@@ -56,16 +56,15 @@ class JourneyRepositoryTest {
     }
 
     @Test
-    fun aSessionKeepsItsTitleAndTimesAndBothCanChange() = runTest {
+    fun aSessionKeepsItsTitleAndTimesAndCanBeRenamed() = runTest {
         journey.startRound(7, Skill.LINES, today, title = " Hands ", reminders = listOf(1200, 540, 540))
         assertEquals("Hands", journey.rounds.first().single().title)
         assertEquals(listOf(540, 1200), journey.rounds.first().single().reminders)
 
         journey.renameRound(1, "Feet")
-        journey.setReminders(emptyList())
 
         assertEquals("Feet", journey.rounds.first().single().title)
-        assertEquals(emptyList<Int>(), journey.rounds.first().single().reminders)
+        assertEquals(listOf(540, 1200), journey.rounds.first().single().reminders)
     }
 
     @Test

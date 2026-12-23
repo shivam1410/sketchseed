@@ -156,8 +156,6 @@ fun TodayScreen(
 
                 is TodayMode.Choose -> ChooseRoundBlock(
                     mode = mode,
-                    starters = state.starters,
-                    saved = state.saved,
                     initialReminders = state.reminderTimes,
                     resolvePhoto = resolvePhoto,
                     onOpenSketch = onOpenDay,
@@ -177,7 +175,6 @@ fun TodayScreen(
                         )
                     },
                     onShuffle = viewModel::shuffle,
-                    onWatch = { openLink(it.url) },
                     onMarkDone = viewModel::markDone,
                     onAddPhoto = addPhoto,
                     onStopRound = { stopping = true },
