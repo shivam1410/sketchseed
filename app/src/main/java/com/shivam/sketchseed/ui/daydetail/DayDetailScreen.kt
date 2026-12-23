@@ -1,10 +1,8 @@
 package com.shivam.sketchseed.ui.daydetail
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -20,12 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.ImageNotSupported
-import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +26,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +47,7 @@ import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.ui.capture.rememberSketchCaptureSheet
 import com.shivam.sketchseed.ui.components.DifficultyChip
+import com.shivam.sketchseed.ui.components.PhotoActions
 import com.shivam.sketchseed.ui.components.ThenAndNow
 import com.shivam.sketchseed.ui.extras.ExtraComposer
 import com.shivam.sketchseed.ui.extras.ExtraSketchesSection
@@ -80,15 +73,20 @@ fun DayDetailScreen(
 
     val captureFailedMessage = stringResource(R.string.capture_failed)
 
+    val captureFailed: () -> Unit = {
+        scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) }
+    }
+
     val addPhoto = rememberSketchCaptureSheet(
         onCaptured = viewModel::onSketchCaptured,
-        onFailed = { scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) } },
+        onFailed = captureFailed,
     )
 
     val draft by viewModel.extras.draft.collectAsStateWithLifecycle()
+    val savingExtra by viewModel.extras.savingPhotoOf.collectAsStateWithLifecycle()
     val addExtraPhoto = rememberSketchCaptureSheet(
         onCaptured = viewModel.extras::onPhotoCaptured,
-        onFailed = { scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) } },
+        onFailed = captureFailed,
     )
 
     state.errorMessage?.let { messageId ->
@@ -168,10 +166,19 @@ fun DayDetailScreen(
                             extras = page.record.extras,
                             resolvePhoto = resolvePhoto,
                             onAdd = if (page.canAddExtra) onThisPage(viewModel.extras::start) else null,
-                            onRemove = { id ->
+                            savingPhotoOf = savingExtra,
+                            onPhoto = { extra, uri ->
                                 viewModel.show(page.record.day)
-                                page.record.extras.firstOrNull { it.id == id }
-                                    ?.let(viewModel.extras::remove)
+                                viewModel.extras.replacePhoto(extra, uri)
+                            },
+                            onPhotoFailed = captureFailed,
+                            onRemovePhoto = { extra ->
+                                viewModel.show(page.record.day)
+                                viewModel.extras.removePhoto(extra)
+                            },
+                            onRemove = { extra ->
+                                viewModel.show(page.record.day)
+                                viewModel.extras.remove(extra)
                             },
                             isToday = page.isToday,
                         )
@@ -292,42 +299,10 @@ private fun CompletedDay(
 
     Spacer(Modifier.height(24.dp))
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        FilledTonalButton(
-            onClick = onAddPhoto,
-            enabled = !savingPhoto,
-            modifier = Modifier.weight(1f),
-        ) {
-            if (savingPhoto) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(
-                    Icons.Outlined.PhotoCamera,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(
-                    if (photo == null) R.string.add_sketch_photo else R.string.retake_sketch_photo,
-                ),
-            )
-        }
-
-        if (photo != null) {
-            TextButton(onClick = onRemovePhoto) {
-                Icon(
-                    Icons.Outlined.Delete,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.delete_photo))
-            }
-        }
-    }
+    PhotoActions(
+        hasPhoto = photo != null,
+        saving = savingPhoto,
+        onAddPhoto = onAddPhoto,
+        onRemove = onRemovePhoto.takeIf { photo != null },
+    )
 }

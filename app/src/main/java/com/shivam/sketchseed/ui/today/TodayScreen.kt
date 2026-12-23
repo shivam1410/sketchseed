@@ -98,9 +98,12 @@ fun TodayScreen(
     var stopping by remember { mutableStateOf(false) }
     val noBrowserMessage = stringResource(R.string.no_browser_found)
     val captureFailedMessage = stringResource(R.string.capture_failed)
+    val captureFailed: () -> Unit = {
+        scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) }
+    }
     val addPhoto = rememberSketchCaptureSheet(
         onCaptured = viewModel::onSketchCaptured,
-        onFailed = { scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) } },
+        onFailed = captureFailed,
     )
 
     val openLink: (String) -> Unit = { url ->
@@ -110,9 +113,10 @@ fun TodayScreen(
     }
 
     val extraDraft by viewModel.extras.draft.collectAsStateWithLifecycle()
+    val savingExtra by viewModel.extras.savingPhotoOf.collectAsStateWithLifecycle()
     val addExtraPhoto = rememberSketchCaptureSheet(
         onCaptured = viewModel.extras::onPhotoCaptured,
-        onFailed = { scope.launch { snackbarHostState.showSnackbar(captureFailedMessage) } },
+        onFailed = captureFailed,
     )
 
     Scaffold(
@@ -185,14 +189,19 @@ fun TodayScreen(
                     earlierPhoto = mode.earlier?.photoFileName?.let(resolvePhoto),
                     savingPhoto = state.savingPhoto,
                     photo = mode.finished.photoFileName?.let(resolvePhoto),
-                    resolvePhoto = resolvePhoto,
                     onAddPhoto = addPhoto,
                     onOpenDay = { onOpenDay(mode.finished.day) },
-                    onAddExtra = viewModel.extras::start,
-                    onRemoveExtra = { id ->
-                        mode.finished.extras
-                            .firstOrNull { it.id == id }
-                            ?.let(viewModel.extras::remove)
+                    extras = {
+                        ExtraSketchesSection(
+                            extras = mode.finished.extras,
+                            resolvePhoto = resolvePhoto,
+                            onAdd = viewModel.extras::start,
+                            savingPhotoOf = savingExtra,
+                            onPhoto = viewModel.extras::replacePhoto,
+                            onPhotoFailed = captureFailed,
+                            onRemovePhoto = viewModel.extras::removePhoto,
+                            onRemove = viewModel.extras::remove,
+                        )
                     },
                 )
             }
@@ -291,11 +300,9 @@ private fun RestBlock(
     earlierPhoto: File?,
     savingPhoto: Boolean,
     photo: File?,
-    resolvePhoto: (String) -> File?,
     onAddPhoto: () -> Unit,
     onOpenDay: () -> Unit,
-    onAddExtra: () -> Unit,
-    onRemoveExtra: (String) -> Unit,
+    extras: @Composable () -> Unit,
 ) {
     Spacer(Modifier.height(48.dp))
 
@@ -359,10 +366,5 @@ private fun RestBlock(
     Spacer(Modifier.height(28.dp))
 
     // Somewhere for spare appetite to go on a day that took two minutes.
-    ExtraSketchesSection(
-        extras = finished.extras,
-        resolvePhoto = resolvePhoto,
-        onAdd = onAddExtra,
-        onRemove = onRemoveExtra,
-    )
+    extras()
 }

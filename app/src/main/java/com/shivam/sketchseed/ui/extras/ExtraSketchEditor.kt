@@ -45,6 +45,10 @@ class ExtraSketchEditor(
     private val _draft = MutableStateFlow<ExtraDraft?>(null)
     val draft: StateFlow<ExtraDraft?> = _draft.asStateFlow()
 
+    /** The ids of the extras whose photos are being saved, for their spinners. */
+    private val _savingPhotoOf = MutableStateFlow(emptySet<String>())
+    val savingPhotoOf: StateFlow<Set<String>> = _savingPhotoOf.asStateFlow()
+
     fun start() {
         _draft.value = ExtraDraft()
     }
@@ -98,6 +102,35 @@ class ExtraSketchEditor(
                 ),
             )
             _draft.value = null
+        }
+    }
+
+    /** Adds or replaces the photo of an extra that is already saved. */
+    fun replacePhoto(extra: ExtraSketch, uri: Uri) {
+        val target = day() ?: return
+        scope.launch {
+            _savingPhotoOf.update { it + extra.id }
+            try {
+                val takenAt = container.photoStore.takenAt(uri)
+                val fileName = container.photoStore.save(uri, target)
+                if (fileName == null) {
+                    onError(R.string.photo_save_failed)
+                    return@launch
+                }
+                container.journeyRepository.setExtraPhoto(target, extra.id, fileName, takenAt)
+                extra.photoFileName?.let { container.photoStore.delete(it) }
+            } finally {
+                _savingPhotoOf.update { it - extra.id }
+            }
+        }
+    }
+
+    /** Takes the photo away. An extra with no title has nothing left, so it goes as well. */
+    fun removePhoto(extra: ExtraSketch) {
+        val target = day() ?: return
+        scope.launch {
+            container.journeyRepository.setExtraPhoto(target, extra.id, photoFileName = null)
+            extra.photoFileName?.let { container.photoStore.delete(it) }
         }
     }
 

@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.shivam.sketchseed.domain.model.Difficulty
+import com.shivam.sketchseed.domain.model.ExtraSketch
 import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.domain.model.Skill
 import java.io.File
@@ -87,5 +88,21 @@ class JourneyRepositoryTest {
         assertEquals(0, first.shuffles)
         assertEquals(true, second.stopped)
         assertEquals(1, second.shufflesOn(today.plusDays(7)))
+    }
+
+    @Test
+    fun takingAwayAnExtrasPhotoKeepsItOnlyIfItHasATitle() = runTest {
+        journey.complete(Prompt(1, "Apple", Difficulty.EASY), today.atTime(12, 0))
+        listOf("named" to "Cup", "blank" to "").forEach { (id, title) ->
+            journey.addExtra(1, ExtraSketch(id, title, "$id.jpg", today.toEpochDay(), 5L))
+        }
+        suspend fun extras() = journey.records.first().single().extras
+
+        journey.setExtraPhoto(1, "named", "new.jpg", takenAt = 9L)
+        assertEquals(listOf("new.jpg" to 9L, "blank.jpg" to 5L), extras().map { it.photoFileName to it.photoTakenAtEpochSecond })
+
+        journey.setExtraPhoto(1, "named", null)
+        journey.setExtraPhoto(1, "blank", null)
+        assertEquals(listOf(ExtraSketch("named", "Cup", null, today.toEpochDay())), extras())
     }
 }

@@ -254,7 +254,7 @@ once verified, so an interrupted transfer can never be mistaken for a finished f
 
 Some prompts take a minute. A finished day can hold any number of **extra sketches**,
 each with a title and an optional photo, from the home screen, or from
-the sketch itself for two days after. Older days show their extras and nothing to add.
+the sketch itself for two days after. Older days show their extras and nothing to add. Each photo can be replaced or removed, like the day's own.
 
 They never add to the count, so one a day keeps meaning one a day.
 

@@ -1,7 +1,7 @@
 package com.shivam.sketchseed.ui.extras
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -10,20 +10,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -34,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.ExtraSketch
+import com.shivam.sketchseed.ui.capture.rememberSketchCaptureSheet
+import com.shivam.sketchseed.ui.components.PhotoActions
 import com.shivam.sketchseed.ui.components.SectionHeader
 import java.io.File
 import java.time.format.DateTimeFormatter
@@ -57,7 +57,12 @@ fun ExtraSketchesSection(
     resolvePhoto: (String) -> File?,
     /** Null on a day too long ago to add to. */
     onAdd: (() -> Unit)?,
-    onRemove: (String) -> Unit,
+    /** The ids of the extras whose photos are being saved. */
+    savingPhotoOf: Set<String>,
+    onPhoto: (ExtraSketch, Uri) -> Unit,
+    onPhotoFailed: () -> Unit,
+    onRemovePhoto: (ExtraSketch) -> Unit,
+    onRemove: (ExtraSketch) -> Unit,
     modifier: Modifier = Modifier,
     isToday: Boolean = true,
 ) {
@@ -82,12 +87,18 @@ fun ExtraSketchesSection(
         Spacer(Modifier.height(12.dp))
 
         extras.forEach { extra ->
-            Spacer(Modifier.height(20.dp))
-            ExtraItem(
-                extra = extra,
-                photo = extra.photoFileName?.let(resolvePhoto),
-                onRemove = { onRemove(extra.id) },
-            )
+            key(extra.id) {
+                Spacer(Modifier.height(20.dp))
+                ExtraItem(
+                    extra = extra,
+                    photo = extra.photoFileName?.let(resolvePhoto),
+                    savingPhoto = extra.id in savingPhotoOf,
+                    onPhoto = { onPhoto(extra, it) },
+                    onPhotoFailed = onPhotoFailed,
+                    onRemovePhoto = { onRemovePhoto(extra) },
+                    onRemove = { onRemove(extra) },
+                )
+            }
         }
 
         if (onAdd != null) {
@@ -113,31 +124,27 @@ fun ExtraSketchesSection(
 private fun ExtraItem(
     extra: ExtraSketch,
     photo: File?,
+    savingPhoto: Boolean,
+    onPhoto: (Uri) -> Unit,
+    onPhotoFailed: () -> Unit,
+    onRemovePhoto: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = extra.title.ifBlank { stringResource(R.string.extras_untitled) },
-                style = MaterialTheme.typography.titleMedium,
-                color = if (extra.title.isBlank()) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+    // Each has its own, so a photo always comes back to the extra it was taken for.
+    val choosePhoto = rememberSketchCaptureSheet(onCaptured = onPhoto, onFailed = onPhotoFailed)
 
-            IconButton(onClick = onRemove) {
-                Icon(
-                    Icons.Outlined.Delete,
-                    contentDescription = stringResource(R.string.extras_remove),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = extra.title.ifBlank { stringResource(R.string.extras_untitled) },
+            style = MaterialTheme.typography.titleMedium,
+            color = if (extra.title.isBlank()) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
 
         Text(
             text = extra.photoTakenAt
@@ -159,6 +166,17 @@ private fun ExtraItem(
                     .clip(RoundedCornerShape(18.dp)),
             )
         }
+
+        Spacer(Modifier.height(12.dp))
+        PhotoActions(
+            hasPhoto = photo != null,
+            saving = savingPhoto,
+            onAddPhoto = choosePhoto,
+            // With no photo to take away, the sketch itself is what is left to remove.
+            onRemove = if (photo != null) onRemovePhoto else onRemove,
+            addLabel = R.string.extras_add_photo,
+            removeLabel = if (photo != null) R.string.delete_photo else R.string.extras_remove,
+        )
     }
 }
 

@@ -129,6 +129,27 @@ class JourneyRepository(
         current.map { if (it.day == day) it.copy(extras = it.extras + extra) else it }
     }
 
+    /** Gives an extra another photo, or none. One left with neither photo nor title goes too. */
+    suspend fun setExtraPhoto(
+        day: Int,
+        extraId: String,
+        photoFileName: String?,
+        takenAt: Long? = null,
+    ) = mutate { current ->
+        current.map { record ->
+            if (record.day != day) return@map record
+            record.copy(
+                extras = record.extras.map { extra ->
+                    if (extra.id == extraId) {
+                        extra.copy(photoFileName = photoFileName, photoTakenAtEpochSecond = takenAt)
+                    } else {
+                        extra
+                    }
+                }.filterNot { it.id == extraId && it.isEmpty },
+            )
+        }
+    }
+
     suspend fun removeExtra(day: Int, extraId: String) = mutate { current ->
         current.map {
             if (it.day == day) {
