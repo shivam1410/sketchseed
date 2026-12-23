@@ -111,6 +111,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.settingsRepository.setCalendar(id) }
     }
 
+    fun setCalendarReminds(enabled: Boolean) {
+        viewModelScope.launch { container.settingsRepository.setCalendarReminds(enabled) }
+    }
+
     // ── Toggles ──────────────────────────────────────────────────────────────
 
     fun setAutoDriveBackup(enabled: Boolean) {

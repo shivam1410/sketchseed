@@ -4,14 +4,14 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.text.format.DateUtils
-import android.text.format.Formatter
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -19,18 +19,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -39,20 +39,23 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -71,58 +74,6 @@ private const val ZIP_MIME = "application/zip"
 /** Some file pickers hide zips behind a generic type, so offer both. */
 private const val ANY_MIME = "*/*"
 
-/** "2 hours ago" style, so the last-backup line reads at a glance. */
-private fun formatTimestamp(epochSecond: Long): String =
-    DateUtils.getRelativeTimeSpanString(
-        epochSecond * 1_000L,
-        System.currentTimeMillis(),
-        DateUtils.MINUTE_IN_MILLIS,
-    ).toString()
-
-/**
- * Maps the ViewModel's sentinels onto localised text.
- *
- * The ViewModel deals in sentinels rather than strings so it stays free of
- * Android resource lookups; anything it could not classify is already a
- * human-readable message from the Drive layer and passes through unchanged.
- */
-@Composable
-private fun driveMessageText(message: String): String = when {
-    message.startsWith(SettingsViewModel.BACKED_UP) -> {
-        val bytes = message.substringAfter(':', "").toLongOrNull() ?: 0L
-        stringResource(
-            R.string.settings_drive_backed_up,
-            Formatter.formatShortFileSize(LocalContext.current, bytes),
-        )
-    }
-
-    message.startsWith(SettingsViewModel.EXPORTED) -> {
-        val bytes = message.substringAfter(':', "").toLongOrNull() ?: 0L
-        stringResource(
-            R.string.settings_file_exported,
-            Formatter.formatShortFileSize(LocalContext.current, bytes),
-        )
-    }
-
-    message == SettingsViewModel.NO_BACKUP -> stringResource(R.string.settings_drive_none)
-    message == SettingsViewModel.SIGN_IN_FAILED ->
-        stringResource(R.string.settings_drive_signin_cancelled)
-
-    message == SettingsViewModel.SIGN_IN_CANCELLED ->
-        stringResource(R.string.settings_drive_signin_cancelled)
-
-    message.startsWith(SettingsViewModel.RESTORED) -> {
-        val parts = message.split(':')
-        stringResource(
-            R.string.settings_drive_restored,
-            parts.getOrNull(1)?.toIntOrNull() ?: 0,
-            parts.getOrNull(2)?.toIntOrNull() ?: 0,
-        )
-    }
-
-    else -> message
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -137,6 +88,9 @@ fun SettingsScreen(
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var page by rememberSaveable { mutableStateOf(SettingsPage.HOME) }
+    val goBack = { if (page == SettingsPage.HOME) onBack() else page = SettingsPage.HOME }
+    BackHandler(enabled = page != SettingsPage.HOME) { page = SettingsPage.HOME }
     var confirmingReset by remember { mutableStateOf(false) }
 
     // This is the moment the screen is in front of someone, and UpdateFlow decides
@@ -190,9 +144,9 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
+                title = { Text(stringResource(page.title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = goBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
@@ -206,196 +160,58 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(key(page) { rememberScrollState() })
                 .padding(horizontal = 20.dp),
         ) {
             Spacer(Modifier.height(8.dp))
 
-            // ── Google Drive ─────────────────────────────────────────────────
-            SectionHeader(stringResource(R.string.settings_drive_header))
+            when (page) {
+                SettingsPage.HOME -> SettingsHome(
+                    state = state,
+                    calendar = calendarStatus(calendars, state.settings.calendarId),
+                    hasAiKey = hasAiKey,
+                    onOpen = { page = it },
+                    onReset = { confirmingReset = true },
+                    update = {
+                        UpdateRow(
+                            state = updateState,
+                            onCheck = viewModel.update::checkNow,
+                            onDownload = viewModel.update::download,
+                            onInstall = viewModel.update::install,
+                            onOpenPermissionSettings = {
+                                openIntent(context, viewModel.update.installPermissionIntent)
+                            },
+                            onOpenReleaseNotes = { openUrl(context, UpdateChecker.RELEASES_PAGE_URL) },
+                        )
+                    },
+                )
 
-            Text(
-                text = stringResource(R.string.settings_drive_explainer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                SettingsPage.CALENDAR -> CalendarSection(
+                    calendars = calendars,
+                    chosen = state.settings.calendarId,
+                    onAnswered = viewModel::refreshCalendars,
+                    onChoose = viewModel::setCalendar,
+                    calendarReminds = state.settings.calendarReminds,
+                    onCalendarReminds = viewModel::setCalendarReminds,
+                )
 
-            Spacer(Modifier.height(8.dp))
+                SettingsPage.AI ->
+                    AiSection(hasKey = hasAiKey, onSave = viewModel::saveAiKey, onRemove = viewModel::removeAiKey)
 
-            ListItem(
-                headlineContent = {
-                    Text(stringResource(R.string.settings_drive_auto_title))
-                },
-                supportingContent = {
-                    Text(stringResource(R.string.settings_drive_auto_summary))
-                },
-                trailingContent = {
-                    Switch(
-                        checked = state.settings.autoDriveBackup,
-                        enabled = !state.busy,
-                        onCheckedChange = viewModel::setAutoDriveBackup,
-                    )
-                },
-            )
+                SettingsPage.DRIVE -> DriveSection(
+                    state = state,
+                    onAuto = viewModel::setAutoDriveBackup,
+                    onBackUp = viewModel::backUpToDrive,
+                    onRestore = { confirmingRestore = true },
+                    onDisconnect = viewModel::disconnectDrive,
+                )
 
-            Text(
-                text = pluralStringResource(
-                    R.plurals.settings_backup_storage,
-                    state.usage.fileCount,
-                    Formatter.formatShortFileSize(context, state.usage.totalBytes),
-                    state.usage.fileCount,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = state.settings.lastDriveBackupEpochSecond
-                    ?.let { stringResource(R.string.settings_drive_last, formatTimestamp(it)) }
-                    ?: stringResource(R.string.settings_drive_never),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Button(
-                onClick = viewModel::backUpToDrive,
-                enabled = !state.driveBusy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (state.driveBusy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                    Spacer(Modifier.size(8.dp))
-                }
-                Text(stringResource(R.string.settings_drive_backup_now))
+                SettingsPage.FILE -> FileSection(
+                    busy = state.driveBusy,
+                    onExport = { exportLauncher.launch(defaultExportName) },
+                    onImport = { importLauncher.launch(arrayOf(ZIP_MIME, ANY_MIME)) },
+                )
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = { confirmingRestore = true },
-                enabled = !state.driveBusy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_drive_restore))
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            TextButton(
-                onClick = viewModel::disconnectDrive,
-                enabled = !state.driveBusy,
-            ) {
-                Text(stringResource(R.string.settings_drive_signout))
-            }
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(24.dp))
-
-            // ── Planning with AI ─────────────────────────────────────────────
-            AiSection(hasKey = hasAiKey, onSave = viewModel::saveAiKey, onRemove = viewModel::removeAiKey)
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(24.dp))
-
-            // ── Calendar ─────────────────────────────────────────────────────
-            CalendarSection(
-                calendars = calendars,
-                chosen = state.settings.calendarId,
-                onAnswered = viewModel::refreshCalendars,
-                onChoose = viewModel::setCalendar,
-            )
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(24.dp))
-
-            // ── Plain file export / import ───────────────────────────────────
-            SectionHeader(stringResource(R.string.settings_file_header))
-
-            Text(
-                text = stringResource(R.string.settings_file_explainer),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = { exportLauncher.launch(defaultExportName) },
-                enabled = !state.driveBusy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_file_export))
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = { importLauncher.launch(arrayOf(ZIP_MIME, ANY_MIME)) },
-                enabled = !state.driveBusy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.settings_file_import))
-            }
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(24.dp))
-
-            // ── Journey ──────────────────────────────────────────────────────
-            SectionHeader(stringResource(R.string.settings_danger_header))
-
-            ListItem(
-                headlineContent = {
-                    Text(
-                        text = stringResource(R.string.settings_reset_title),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                },
-                supportingContent = {
-                    Text(stringResource(R.string.settings_reset_summary))
-                },
-                modifier = Modifier.clickableIfNotBusy(state.busy) { confirmingReset = true },
-            )
-
-            Spacer(Modifier.height(24.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(24.dp))
-
-            // ── About ────────────────────────────────────────────────────────
-            SectionHeader(stringResource(R.string.settings_about_header))
-
-            Text(
-                text = stringResource(R.string.settings_about_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Text(
-                text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            UpdateRow(
-                state = updateState,
-                onCheck = viewModel.update::checkNow,
-                onDownload = viewModel.update::download,
-                onInstall = viewModel.update::install,
-                onOpenPermissionSettings = {
-                    openIntent(context, viewModel.update.installPermissionIntent)
-                },
-                onOpenReleaseNotes = { openUrl(context, UpdateChecker.RELEASES_PAGE_URL) },
-            )
 
             Spacer(Modifier.height(40.dp))
         }
@@ -488,133 +304,85 @@ fun SettingsScreen(
     }
 }
 
-/**
- * The one place an update is ever mentioned.
- *
- * Every state says what happened *and* what it means for the app on the phone,
- * because the honest answer to most of them is "nothing changed" — a check that
- * failed and a download that was thrown away both leave a working app, and
- * saying so is the difference between an update prompt and an alarm.
- */
+/** Settings, and the pages its rows lead to. */
+private enum class SettingsPage(@StringRes val title: Int) {
+    HOME(R.string.settings_title),
+    CALENDAR(R.string.settings_calendar_header),
+    AI(R.string.settings_ai_header),
+    DRIVE(R.string.settings_drive_header),
+    FILE(R.string.settings_file_header),
+}
+
 @Composable
-private fun UpdateRow(
-    state: UpdateState,
-    onCheck: () -> Unit,
-    onDownload: () -> Unit,
-    onInstall: () -> Unit,
-    onOpenPermissionSettings: () -> Unit,
-    onOpenReleaseNotes: () -> Unit,
+private fun SettingsHome(
+    state: SettingsUiState,
+    calendar: String,
+    hasAiKey: Boolean,
+    onOpen: (SettingsPage) -> Unit,
+    onReset: () -> Unit,
+    update: @Composable () -> Unit,
 ) {
-    val context = LocalContext.current
-
-    val headline = when (state) {
-        UpdateState.Idle -> stringResource(R.string.settings_update_check)
-        UpdateState.Checking -> stringResource(R.string.settings_update_checking)
-        UpdateState.UpToDate -> stringResource(R.string.settings_update_current)
-        UpdateState.CheckFailed -> stringResource(R.string.settings_update_check_failed)
-        is UpdateState.Available ->
-            stringResource(R.string.settings_update_available, state.release.version)
-
-        is UpdateState.Downloading ->
-            stringResource(R.string.settings_update_downloading, state.release.version)
-
-        is UpdateState.ReadyToInstall ->
-            stringResource(R.string.settings_update_ready, state.release.version)
-
-        is UpdateState.NeedsInstallPermission ->
-            stringResource(R.string.settings_update_permission)
-
-        is UpdateState.DownloadFailed -> stringResource(
-            if (state.corrupt) R.string.settings_update_corrupt else R.string.settings_update_failed,
-        )
-    }
-
-    val supporting = when (state) {
-        UpdateState.Idle -> stringResource(R.string.settings_update_check_summary)
-        UpdateState.Checking -> null
-        UpdateState.UpToDate -> stringResource(R.string.settings_update_current_summary)
-        UpdateState.CheckFailed -> stringResource(R.string.settings_update_check_failed_summary)
-        is UpdateState.Available -> stringResource(
-            R.string.settings_update_available_summary,
-            state.release.name,
-            Formatter.formatShortFileSize(context, state.release.apkSizeBytes),
-        )
-
-        is UpdateState.Downloading -> stringResource(
-            R.string.settings_update_downloading_summary,
-            Formatter.formatShortFileSize(context, state.downloadedBytes),
-            Formatter.formatShortFileSize(context, state.totalBytes),
-        )
-
-        is UpdateState.ReadyToInstall -> stringResource(R.string.settings_update_ready_summary)
-        is UpdateState.NeedsInstallPermission ->
-            stringResource(R.string.settings_update_permission_summary)
-
-        is UpdateState.DownloadFailed -> stringResource(
-            if (state.corrupt) {
-                R.string.settings_update_corrupt_summary
-            } else {
-                R.string.settings_update_failed_summary
-            },
-        )
-    }
-
-    // Only the states with nothing in flight re-check on a tap. Making the row
-    // clickable mid-download would offer to throw the download away by accident.
-    val onRowClick = when (state) {
-        UpdateState.Idle, UpdateState.UpToDate, UpdateState.CheckFailed -> onCheck
-        else -> null
-    }
-
-    ListItem(
-        headlineContent = { Text(headline) },
-        supportingContent = supporting?.let { { Text(it) } },
-        trailingContent = {
-            when (state) {
-                UpdateState.Checking -> CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                )
-
-                is UpdateState.Downloading -> CircularProgressIndicator(
-                    modifier = Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                )
-
-                is UpdateState.Available -> Button(onClick = onDownload) {
-                    Text(stringResource(R.string.settings_update_download))
-                }
-
-                is UpdateState.ReadyToInstall -> Button(onClick = onInstall) {
-                    Text(stringResource(R.string.settings_update_install))
-                }
-
-                is UpdateState.NeedsInstallPermission ->
-                    Button(onClick = onOpenPermissionSettings) {
-                        Text(stringResource(R.string.settings_update_permission_action))
-                    }
-
-                is UpdateState.DownloadFailed -> OutlinedButton(onClick = onDownload) {
-                    Text(stringResource(R.string.settings_update_retry))
-                }
-
-                UpdateState.Idle, UpdateState.UpToDate, UpdateState.CheckFailed -> Unit
-            }
-        },
-        modifier = onRowClick?.let { Modifier.clickable(onClick = it) } ?: Modifier,
-    )
-
-    // Offered only once there is a specific release to read about.
-    if (state is UpdateState.Available || state is UpdateState.ReadyToInstall) {
-        TextButton(onClick = onOpenReleaseNotes) {
-            Icon(
-                Icons.AutoMirrored.Outlined.OpenInNew,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.settings_update_notes))
+    SectionHeader(stringResource(R.string.settings_sessions_header))
+    SettingsCard {
+        SettingsRow(Icons.Outlined.CalendarMonth, stringResource(SettingsPage.CALENDAR.title), calendar) {
+            onOpen(SettingsPage.CALENDAR)
         }
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Outlined.AutoAwesome,
+            title = stringResource(SettingsPage.AI.title),
+            summary = stringResource(if (hasAiKey) R.string.settings_ai_on else R.string.settings_ai_off),
+        ) { onOpen(SettingsPage.AI) }
+    }
+
+    SectionHeader(stringResource(R.string.settings_danger_header))
+    SettingsCard {
+        SettingsRow(
+            icon = Icons.Outlined.CloudUpload,
+            title = stringResource(SettingsPage.DRIVE.title),
+            summary = driveStatus(state.settings.lastDriveBackupEpochSecond),
+        ) { onOpen(SettingsPage.DRIVE) }
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Outlined.FolderZip,
+            title = stringResource(SettingsPage.FILE.title),
+            summary = stringResource(R.string.settings_file_summary),
+        ) { onOpen(SettingsPage.FILE) }
+        RowDivider()
+        ListItem(
+            colors = onCard(),
+            headlineContent = {
+                Text(stringResource(R.string.settings_reset_title), color = MaterialTheme.colorScheme.error)
+            },
+            supportingContent = { Text(stringResource(R.string.settings_reset_summary)) },
+            leadingContent = {
+                Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
+            modifier = Modifier.clickable(enabled = !state.busy, role = Role.Button, onClick = onReset),
+        )
+    }
+
+    SectionHeader(stringResource(R.string.settings_about_header))
+    SettingsCard { update() }
+    Text(
+        text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** A copy the user can see and keep, next to the hidden one in Drive. */
+@Composable
+private fun FileSection(busy: Boolean, onExport: () -> Unit, onImport: () -> Unit) {
+    SettingsNote(stringResource(R.string.settings_file_explainer))
+    OutlinedButton(onClick = onExport, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.settings_file_export))
+    }
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(onClick = onImport, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.settings_file_import))
     }
 }
 
@@ -630,6 +398,3 @@ private fun openIntent(context: Context, intent: Intent) {
         Log.w(TAG, "Nothing on this device could handle ${intent.action}", e)
     }
 }
-
-private fun Modifier.clickableIfNotBusy(busy: Boolean, onClick: () -> Unit): Modifier =
-    this.clickable(enabled = !busy, onClick = onClick)

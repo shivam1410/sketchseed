@@ -3,6 +3,17 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.8.0] - 2026-12-23
+
+### Added
+- A switch in Settings, under the calendar, to turn off the app's own reminders while a session is
+  running, so each time reminds you once.
+- An *Open Sketch Seed* link in the calendar event.
+
+### Changed
+- Settings is a short list of rows in groups. Each says how it is set and opens a page of its own.
+- Calendars are grouped by account, with their colours.
+
 ## [2.7.0] - 2026-12-23
 
 ### Added
@@ -135,6 +146,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.8.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.8.0
 [2.7.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.7.0
 [2.6.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.6.1
 [2.6.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.6.0

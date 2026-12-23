@@ -65,6 +65,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_sessions_header">Sessions</string>
     <string name="settings_open">Open settings</string>
 
     <plurals name="settings_backup_storage">
@@ -91,14 +92,20 @@
 
     <!-- Calendar -->
     <string name="calendar_event_title">Sketch: %1$s</string>
+    <string name="calendar_event_link">&lt;a href=\"%1$s\"&gt;Open Sketch Seed&lt;/a&gt;</string>
     <string name="settings_calendar_header">Calendar</string>
     <string name="settings_calendar_explainer">Puts your session in a calendar on this phone, as one daily event with your reminder times as its notifications. It starts at your last reminder, because a calendar can only notify before an event. If that calendar syncs, the event\'s title and times sync too.</string>
+    <string name="settings_calendar_reminds">Turn off the app\'s reminders</string>
+    <string name="settings_calendar_reminds_summary">Only the calendar reminds you while a session is running, so check first that its notifications reach you. The app still tells you when a session is over, or when there is none.</string>
     <string name="settings_calendar_choose">Choose a calendar</string>
-    <string name="settings_calendar_none">None</string>
+    <string name="settings_calendar_none">Don\'t use a calendar</string>
+    <string name="settings_calendar_off">Off</string>
+    <string name="settings_calendar_missing">Can\'t be reached. Tap to choose again.</string>
     <string name="settings_calendar_empty">There is no calendar on this phone that can be added to. Set one up in your calendar app first.</string>
     <string name="settings_calendar_denied">Sketch Seed isn\'t allowed to use your calendars. You can allow it in your phone\'s settings, under Apps.</string>
 
     <string name="settings_file_header">Keep your own copy</string>
+    <string name="settings_file_summary">Export a zip, or restore one</string>
     <string name="settings_file_explainer">The Drive copy is hidden. Export the same backup as a plain zip you can keep anywhere, and restore it into any build.</string>
     <string name="settings_file_export">Export a copy…</string>
     <string name="settings_file_import">Restore from a file…</string>
@@ -116,7 +123,7 @@
     <string name="settings_reminder_pick">Reminder time</string>
     <string name="settings_reminder_set">Set</string>
 
-    <string name="settings_danger_header">Sketches</string>
+    <string name="settings_danger_header">Your sketches</string>
     <string name="settings_reset_title">Delete everything</string>
     <string name="settings_reset_summary">Clears every sketch, photo and session. Saved tutorials and your list of things to draw stay. This cannot be undone.</string>
     <string name="settings_reset_confirm_title">Delete everything?</string>
@@ -129,7 +136,6 @@
 
     <string name="settings_about_header">About</string>
     <string name="settings_about_version">Version %1$s</string>
-    <string name="settings_about_tagline">Small sessions, one sketch at a time.</string>
 
     <!-- Updates -->
     <string name="settings_update_check">Check for updates</string>
@@ -337,6 +343,8 @@
 
     <!-- Planning with AI -->
     <string name="settings_ai_header">Plans written by AI</string>
+    <string name="settings_ai_on">Key saved</string>
+    <string name="settings_ai_off">No key</string>
     <string name="settings_ai_explainer">With your own OpenAI API key, AI plans each session from what you type. That, the plan and your list of things to draw are sent to OpenAI only when you ask for a plan or a change, and your account pays for it. The key is encrypted on this phone and is never part of a backup.</string>
     <string name="settings_ai_key">OpenAI API key</string>
     <string name="settings_ai_save">Save key</string>

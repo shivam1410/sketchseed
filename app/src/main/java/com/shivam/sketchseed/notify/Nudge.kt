@@ -17,15 +17,26 @@ enum class Nudge {
     /** Today is drawn, so take down whatever is showing. */
     CLEAR,
 
-    /** Already said today by an earlier reminder. */
+    /** Already said today by an earlier reminder, or left to the calendar. */
     SILENT,
     ;
 
     companion object {
-        /** [isFirst] is the day's earliest reminder. Without a session, only that one speaks. */
-        fun of(round: Round?, drawnToday: Boolean, today: LocalDate, isFirst: Boolean): Nudge = when {
+        /**
+         * [isFirst] is the day's earliest reminder. Without a session, only that one speaks.
+         *
+         * [inCalendar] is when a calendar reminds about the session instead. It has nothing
+         * to say once the session is over, so that still comes from here.
+         */
+        fun of(
+            round: Round?,
+            drawnToday: Boolean,
+            today: LocalDate,
+            isFirst: Boolean,
+            inCalendar: Boolean = false,
+        ): Nudge = when {
             drawnToday -> CLEAR
-            round != null && round.isActive(today) -> DRAW
+            round != null && round.isActive(today) -> if (inCalendar) SILENT else DRAW
             !isFirst -> SILENT
             round != null && !round.stopped && today == round.lastDay?.plusDays(1) -> SESSION_OVER
             else -> START_SESSION

@@ -79,7 +79,7 @@ decided once, when it's written, and never re-derived.
 - **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
   if the photo says so, and anything extra from that day. Swipe sideways for the one before or after.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.
-- **Settings** — Drive backup, your OpenAI key, the calendar for sessions, export and import, the update check, and delete.
+- **Settings** — the calendar for sessions and your OpenAI key, then Drive backup, export and import, and delete, then the update check. Each row says how it is set and opens a page of its own.
 
 ## Reference photos
 
@@ -221,7 +221,7 @@ the time you picked the time you get.
 
 ## In your calendar
 
-Pick a calendar in Settings and the running session appears in it as **one daily event**, with the
+Pick a calendar in Settings, where they are grouped by account, and the running session appears in it as **one daily event**, with the
 reminder times as its notifications. It is off until you do, and that is when Android asks for the
 calendar permission.
 
@@ -230,12 +230,18 @@ after it, so an event at 9am could not notify at 6pm. One at 6pm can notify at 9
 calendars take five notifications an event, so with more times than that the last five are used. A
 session with no reminders has no event.
 
+**It links back.** The event's description has an *Open Sketch Seed* link.
+
 **It shows only what is left.** Finish a sketch and the event moves to tomorrow, taking the rest of
 today's notifications with it. Miss a day and it moves along instead of leaving a gap behind.
-Finish or end the session, or choose *None*, and it is removed. Change or delete it in the calendar
+Finish or end the session, or choose *Don't use a calendar*, and it is removed. Change or delete it in the calendar
 app and the next sketch puts it back.
 
-These are as well as the app's own reminders, which know what today's subject is.
+The app's own reminders, which know what today's subject is, still come as well. A switch under the
+calendar turns them off while a session is running. The app still speaks up when a session is over
+or none is running, since the calendar has nothing to say then, and it takes over again if the
+event is ever missing. It cannot tell whether the calendar app really notifies, so check that first:
+Google Calendar stayed silent for a calendar that was only on the phone when this was tested.
 
 ## Finding out there is a new version
 

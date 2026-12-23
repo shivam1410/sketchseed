@@ -18,6 +18,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -60,11 +61,13 @@ class SessionCalendarTest {
     fun aSessionIsOneDailyEventWithItsNotifications() = runTest {
         calendar.show(first, event, zone)
 
+        assertTrue(calendar.holdsSession(first))
         val row = events(first).single()
         assertEquals("Sketch: Cats", row[1])
         assertEquals("FREQ=DAILY;COUNT=7", row[2])
         assertEquals(event.firstDay.atTime(18, 0).atZone(zone).toInstant().toEpochMilli().toString(), row[3])
         assertEquals(listOf(0, 300, 540), notifications(row[0]!!))
+        assertEquals("<a href=\"sketchseed://today\">Open Sketch Seed</a>", row[4])
     }
 
     @Test
@@ -110,6 +113,7 @@ class SessionCalendarTest {
         context.contentResolver.delete(
             ContentUris.withAppendedId(Events.CONTENT_URI, events(first).single()[0]!!.toLong()), null, null,
         )
+        assertFalse(calendar.holdsSession(first))
 
         calendar.show(first, event, zone)
         assertTrue(events(first).isEmpty())
@@ -139,11 +143,11 @@ class SessionCalendarTest {
 
     private fun events(calendarId: Long): List<List<String?>> = context.contentResolver.query(
         Events.CONTENT_URI,
-        arrayOf(Events._ID, Events.TITLE, Events.RRULE, Events.DTSTART),
+        arrayOf(Events._ID, Events.TITLE, Events.RRULE, Events.DTSTART, Events.DESCRIPTION),
         "${Events.CALENDAR_ID} = ? AND ${Events.DELETED} = 0",
         arrayOf("$calendarId"),
         null,
-    )!!.use { rows -> buildList { while (rows.moveToNext()) add(List(4, rows::getString)) } }
+    )!!.use { rows -> buildList { while (rows.moveToNext()) add(List(5, rows::getString)) } }
 
     private fun notifications(eventId: String): List<Int> = context.contentResolver.query(
         Reminders.CONTENT_URI,

@@ -53,6 +53,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Where the link in the session's calendar event lands. Exported so the
+             calendar app can open it. It only opens the app: nothing it is sent is read. -->
+        <activity
+            android:name=".calendar.OpenAppActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sketchseed" android:host="today" />
+            </intent-filter>
+        </activity>
+
         <!-- Where YouTube's Share button lands. Exported so other apps can reach
              it, so it trusts nothing it is sent: see YouTubeLink. The empty
              affinity keeps it out of the main app's task. -->

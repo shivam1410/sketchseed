@@ -41,6 +41,8 @@ data class Settings(
     val reminderMinute: Int = DEFAULT_REMINDER_MINUTE,
     /** The phone calendar sessions are put in, or null for none. */
     val calendarId: Long? = null,
+    /** Whether that calendar does the reminding about a running session, in place of the app. */
+    val calendarReminds: Boolean = false,
 ) {
     /** Those [round] asks for, or the single app-wide one from before rounds had their own. */
     fun remindersFor(round: Round?): List<Int> = round?.reminders
@@ -75,6 +77,7 @@ class SettingsRepository(
                 remindersEnabled = prefs[KEY_REMINDERS] ?: true,
                 reminderMinute = prefs[KEY_REMINDER_MINUTE] ?: Settings.DEFAULT_REMINDER_MINUTE,
                 calendarId = prefs[KEY_CALENDAR],
+                calendarReminds = prefs[KEY_CALENDAR_REMINDS] ?: false,
             )
         }
 
@@ -94,12 +97,17 @@ class SettingsRepository(
         dataStore.edit { if (id == null) it.remove(KEY_CALENDAR) else it[KEY_CALENDAR] = id }
     }
 
+    suspend fun setCalendarReminds(enabled: Boolean) {
+        dataStore.edit { it[KEY_CALENDAR_REMINDS] = enabled }
+    }
+
     private companion object {
         const val TAG = "SettingsRepository"
         val KEY_LAST_DRIVE_BACKUP = longPreferencesKey("last_drive_backup")
         val KEY_LAST_UPDATE_CHECK = longPreferencesKey("last_update_check")
         val KEY_AUTO_DRIVE_BACKUP = booleanPreferencesKey("auto_drive_backup")
         val KEY_CALENDAR = longPreferencesKey("calendar_id")
+        val KEY_CALENDAR_REMINDS = booleanPreferencesKey("calendar_reminds")
         val KEY_REMINDERS = booleanPreferencesKey("reminders_enabled")
 
         /** Named for the middle of the three reminders there used to be, whose time it keeps. */

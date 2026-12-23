@@ -19,6 +19,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.shivam.sketchseed.R
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** A calendar on this phone that events can be added to. */
-data class PhoneCalendar(val id: Long, val name: String, val account: String, val maxNotifications: Int)
+data class PhoneCalendar(
+    val id: Long,
+    val name: String,
+    val account: String,
+    val maxNotifications: Int,
+    val color: Int,
+)
 
 /**
  * Keeps the running session in one of the phone's calendars, as a single event.
@@ -56,10 +63,16 @@ class SessionCalendar(
         try {
             resolver.query(
                 Calendars.CONTENT_URI,
-                arrayOf(Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.MAX_REMINDERS),
+                arrayOf(
+                    Calendars._ID,
+                    Calendars.CALENDAR_DISPLAY_NAME,
+                    Calendars.ACCOUNT_NAME,
+                    Calendars.MAX_REMINDERS,
+                    Calendars.CALENDAR_COLOR,
+                ),
                 "${Calendars.CALENDAR_ACCESS_LEVEL} >= ${Calendars.CAL_ACCESS_CONTRIBUTOR}",
                 null,
-                Calendars.CALENDAR_DISPLAY_NAME,
+                "${Calendars.ACCOUNT_NAME}, ${Calendars.CALENDAR_DISPLAY_NAME}",
             )?.use { rows ->
                 buildList {
                     while (rows.moveToNext()) {
@@ -69,6 +82,7 @@ class SessionCalendar(
                                 name = rows.getString(1).orEmpty(),
                                 account = rows.getString(2).orEmpty(),
                                 maxNotifications = rows.getInt(3),
+                                color = rows.getInt(4),
                             ),
                         )
                     }
@@ -92,7 +106,7 @@ class SessionCalendar(
         writing.withLock {
             withContext(Dispatchers.IO) {
                 val stored = dataStore.data.first()
-                val wanted = if (calendarId == null || event == null) null else "$calendarId $zone $event"
+                val wanted = if (calendarId == null || event == null) null else "$calendarId $zone $event $LINK"
                 if (wanted == stored[WRITTEN] || !permitted) return@withContext
 
                 try {
@@ -139,6 +153,8 @@ class SessionCalendar(
             ContentProviderOperation.newUpdate(ContentUris.withAppendedId(Events.CONTENT_URI, kept))
         }
             .withValue(Events.TITLE, event.title)
+            // A link in the description, as Google Calendar shows nothing for CUSTOM_APP_URI.
+            .withValue(Events.DESCRIPTION, context.getString(R.string.calendar_event_link, LINK))
             .withValue(Events.DTSTART, start.atZone(zone).toInstant().toEpochMilli())
             .withValue(Events.DURATION, DURATION)
             .withValue(Events.RRULE, "FREQ=DAILY;COUNT=${event.days}")
@@ -166,6 +182,21 @@ class SessionCalendar(
         return kept ?: done.first().uri?.let(ContentUris::parseId)
     }
 
+    /** Whether the session's event is really there, so that its notifications can be relied on. */
+    suspend fun holdsSession(calendarId: Long?): Boolean = withContext(Dispatchers.IO) {
+        val id = dataStore.data.first()[EVENT_ID]
+        if (id == null || calendarId == null || !permitted) return@withContext false
+        try {
+            isOurs(id, calendarId)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Not allowed to read the calendar", e)
+            false
+        } catch (e: SQLiteException) {
+            Log.e(TAG, "The calendar could not be read", e)
+            false
+        }
+    }
+
     /**
      * Whether [id] is still the event this app added to [calendarId].
      *
@@ -184,6 +215,8 @@ class SessionCalendar(
         val PERMISSIONS = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
 
         private const val TAG = "SessionCalendar"
+        /** Opens the app. Part of how an event was written, so ones from before it had a link get one. */
+        private const val LINK = "sketchseed://today"
         private const val DURATION = "PT15M"
         private const val OURS = "${Events.CUSTOM_APP_PACKAGE} = ?"
         private val EVENT_ID = longPreferencesKey("calendar_event_id")

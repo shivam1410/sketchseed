@@ -21,7 +21,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.shivam.sketchseed.R
-import com.shivam.sketchseed.ui.components.SectionHeader
 
 /** Where the user's own OpenAI key goes. Sessions need one; random sketches do not. */
 @Composable
@@ -31,7 +30,6 @@ fun AiSection(hasKey: Boolean, onSave: (String, (Boolean) -> Unit) -> Unit, onRe
     var refused by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.settings_ai_header))
         Text(
             text = stringResource(R.string.settings_ai_explainer),
             style = MaterialTheme.typography.bodyMedium,

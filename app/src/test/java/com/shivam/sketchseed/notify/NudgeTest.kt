@@ -40,6 +40,17 @@ class NudgeTest {
     }
 
     @Test
+    fun `a calendar takes over the sketch, and nothing else`() {
+        fun quiet(round: Round?, day: LocalDate, drawn: Boolean = false) =
+            Nudge.of(round, drawn, day, isFirst = true, inCalendar = true)
+
+        assertEquals(Nudge.SILENT, quiet(round, start))
+        assertEquals(Nudge.CLEAR, quiet(round, start, drawn = true))
+        assertEquals(Nudge.SESSION_OVER, quiet(round, round.lastDay!!.plusDays(1)))
+        assertEquals(Nudge.START_SESSION, quiet(null, start))
+    }
+
+    @Test
     fun `nothing arrives once today is drawn, session or not`() {
         assertEquals(Nudge.CLEAR, nudge(round, start, drawn = true))
         assertEquals(Nudge.CLEAR, nudge(null, start, drawn = true))

@@ -56,6 +56,8 @@ class ReminderWorker(
             drawnToday = records.any { it.completedOn == today },
             today = today,
             isFirst = minute == times.first(),
+            // Asked of the calendar itself: an event that is gone must not leave silence behind.
+            inCalendar = settings.calendarReminds && container.calendar.holdsSession(settings.calendarId),
         )
 
         when (nudge) {
