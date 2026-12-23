@@ -14,7 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +61,6 @@ fun ChooseRoundBlock(
     onPlan: (RoundChoice) -> Unit,
     onStopPlanning: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenRandom: () -> Unit,
 ) {
     Spacer(Modifier.height(32.dp))
 
@@ -74,39 +72,15 @@ fun ChooseRoundBlock(
         )
         RoundSummary(mode.made, resolvePhoto, onOpenSketch)
         Spacer(Modifier.height(40.dp))
-    }
-
-    Text(
-        text = stringResource(
-            if (mode.finished == null) R.string.round_start_title else R.string.round_next_title,
-        ),
-        style = MaterialTheme.typography.headlineMedium,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(8.dp))
-    Text(
-        text = stringResource(R.string.round_start_body),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    // Said once, to someone arriving from the hundred days, so nobody fears for their sketches.
-    if (mode.finished == null && mode.totalSketches > 0) {
-        Spacer(Modifier.height(8.dp))
         Text(
-            text = pluralStringResource(
-                R.plurals.round_sketches_kept,
-                mode.totalSketches,
-                mode.totalSketches,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary,
+            text = stringResource(R.string.round_next_title),
+            style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(28.dp))
     }
 
-    Spacer(Modifier.height(28.dp))
-    RoundForm(planner, initialReminders, onPlan, onStopPlanning, onOpenSettings, onOpenRandom)
+    RoundForm(planner, initialReminders, onPlan, onStopPlanning, onOpenSettings)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -172,7 +146,6 @@ private fun RoundForm(
     onPlan: (RoundChoice) -> Unit,
     onStopPlanning: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenRandom: () -> Unit,
 ) {
     var goal by rememberSaveable { mutableStateOf("") }
     var sketches by rememberSaveable { mutableStateOf<Int?>(LENGTHS.first()) }
@@ -231,11 +204,6 @@ private fun RoundForm(
             ) {
                 Text(stringResource(R.string.plan_write))
             }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        OutlinedButton(onClick = onOpenRandom, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.random_offer))
         }
     }
 }

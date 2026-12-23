@@ -134,12 +134,16 @@ class TodayViewModel(
     }
 
     fun editPlan() {
-        val draw = uiState.value.mode as? TodayMode.Draw ?: return
-        planner.edit(draw.round, done = (draw.position ?: return) - 1)
+        val running = uiState.value.mode as? TodayMode.Running ?: return
+        planner.edit(running.round, running.drawn)
     }
 
     fun stopRound() {
-        viewModelScope.launch { container.journeyRepository.stopRound() }
+        viewModelScope.launch {
+            container.journeyRepository.stopRound()
+            // Its plan is what was on screen.
+            planner.discard()
+        }
     }
 
     fun shuffle() {

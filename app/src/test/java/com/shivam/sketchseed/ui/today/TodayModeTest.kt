@@ -8,7 +8,6 @@ import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.domain.model.Round
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,7 +37,6 @@ class TodayModeTest {
 
         assertNull(choose.finished)
         assertTrue(choose.made.isEmpty())
-        assertEquals(20, choose.totalSketches)
         assertEquals(21, (mode(old, start) as TodayMode.Draw).number)
     }
 
@@ -48,18 +46,15 @@ class TodayModeTest {
 
         assertEquals(2, draw.number)
         assertEquals(5, draw.daysLeft)
-        assertFalse(draw.welcomeBack)
-    }
-
-    @Test
-    fun `coming back after a gap is welcomed`() {
-        assertTrue((mode(listOf(record(1, start)), start.plusDays(3)) as TodayMode.Draw).welcomeBack)
-        assertFalse((mode(emptyList(), start.plusDays(3)) as TodayMode.Draw).welcomeBack)
     }
 
     @Test
     fun `drawing today means rest`() {
-        assertTrue(mode(listOf(record(1, start)), start) is TodayMode.Rest)
+        val rest = mode(listOf(record(1, start)), start) as TodayMode.Rest
+
+        // The plan can still be opened from here, on the step after the one just drawn.
+        assertEquals(round, rest.round)
+        assertEquals(1, rest.drawn)
     }
 
     @Test
@@ -82,7 +77,7 @@ class TodayModeTest {
         val next = round.copy(id = 3, startedOnEpochDay = start.plusDays(1).toEpochDay())
         val records = listOf(record(1, start))
 
-        assertTrue(mode(records, start, next) is TodayMode.Rest)
+        assertEquals(0, (mode(records, start, next) as TodayMode.Rest).drawn)
         assertEquals(7, (mode(records, start.plusDays(1), next) as TodayMode.Draw).daysLeft)
     }
 

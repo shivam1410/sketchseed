@@ -7,7 +7,7 @@ The app never asks *"what do you want to draw today?"* — deciding is the part 
 kills the habit. It says *"here's today's sketch"* and gets out of the way.
 
 <p align="center">
-  <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the session, which sketch this is, one subject, the step to practise, and a two-minute timer">
+  <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the session, which sketch this is, one subject, the step to practise, and the buttons to finish">
   <img src="docs/screenshots/02-journey.png" width="30%" alt="Journey: how many sketches and sessions so far, over everything drawn, grouped by session">
   <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a session: a box for what you want to learn or draw, how many sketches, and reminder times">
 </p>
@@ -26,17 +26,13 @@ many sketches: 7, 21, 30 or any number up to a year's worth. AI plans it. You se
 plan before you start, and can change any of it then or later. One session runs at a time.
 
 **It counts sketches, not days.** A day off changes nothing: the next sketch is still the next
-step. Nothing piles up and nothing mentions it. After three days away it says *welcome back*
-and gives you the next one. Sessions begun before 2.4 keep to the calendar until they end.
+step. Nothing piles up and nothing mentions it. Sessions begun before 2.4 keep to the calendar until they end.
 
 **Or draw something for no reason.** The dice at the top gives you one random subject. Nothing
 is saved unless you add a photo, and your session stays on the step it was on.
 
 **The only number goes up.** *Sketch 21* is your twenty-first sketch, whenever you drew it.
 Sketches from before sessions existed are kept and counted, under *100 days of sketching*.
-
-**Two minutes counts.** There is a two-minute timer if starting is the hard part. It is a
-way in, not a rule: ignoring it changes nothing.
 
 ### The plan
 
@@ -75,8 +71,8 @@ decided once, when it's written, and never re-derived.
 
 ## What's in it
 
-- **Today** — the subject, the step, the timer, reference photos, and *photograph it and
-  finish*. When no session is running, this is where you plan one.
+- **Today** — the subject, the step, reference photos, and *Click and finish*. The pencil at the top
+  opens the plan, to change what is left or end the session early. When no session is running, this is where you plan one.
 - **Random sketch** — one subject outside any session, and your list of things to draw.
 - **Journey** — everything you have drawn, newest first, under the session it was drawn in.
   A session can be renamed here. Random sketches have a group of their own.
@@ -89,7 +85,8 @@ decided once, when it's written, and never re-derived.
 
 The real object is the best reference, so photos are only fetched when you ask. Then the app
 shows three from [Openverse](https://openverse.org), a catalogue of openly licensed images,
-with the title, author and licence under each. *Hide and draw from memory* puts them away.
+with the title, author and licence under each. *Hide and draw from memory* puts them
+away, and *Show ref* brings them back.
 
 It searches for photographs rather than drawings: the practice is in looking at the thing and
 not in copying someone else's lines. Only the subject is sent, with no key and no account.

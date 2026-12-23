@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
@@ -49,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,6 +105,8 @@ fun TodayScreen(
         }
     }
 
+    // The plan is a page of its own, with a way back in place of the shortcuts.
+    val planning = planner.draft != null
     var stopping by remember { mutableStateOf(false) }
     val noBrowserMessage = stringResource(R.string.no_browser_found)
     val captureFailedMessage = stringResource(R.string.capture_failed)
@@ -131,12 +137,33 @@ fun TodayScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(R.string.app_name),
+                        stringResource(if (planning) R.string.plan_title else R.string.app_name),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        // Five shortcuts leave little room for it on a narrow phone.
+                        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
                     )
                 },
+                navigationIcon = {
+                    if (planning) {
+                        IconButton(onClick = viewModel.planner::discard) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back),
+                            )
+                        }
+                    }
+                },
                 actions = {
+                    if (planning) return@TopAppBar
+                    if (state.mode is TodayMode.Running) {
+                        IconButton(onClick = viewModel::editPlan) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = stringResource(R.string.plan_open),
+                            )
+                        }
+                    }
                     IconButton(onClick = onOpenRandom) {
                         Icon(
                             Icons.Outlined.Casino,
@@ -176,7 +203,7 @@ fun TodayScreen(
         ) {
             val draft = planner.draft
             if (draft != null) {
-                PlanBlock(draft, planner, viewModel.planner)
+                PlanBlock(draft, planner, viewModel.planner, onEndSession = { stopping = true })
                 return@Column
             }
 
@@ -194,7 +221,6 @@ fun TodayScreen(
                         onPlan = viewModel.planner::plan,
                         onStopPlanning = viewModel.planner::stopAsking,
                         onOpenSettings = onOpenSettings,
-                        onOpenRandom = onOpenRandom,
                     )
                 }
 
@@ -213,8 +239,6 @@ fun TodayScreen(
                     onMarkDone = viewModel::markDone,
                     onAddPhoto = addPhoto,
                     onSeeHow = { openLink(ReferenceSearch.googleImages(it).toString()) },
-                    onOpenPlan = viewModel::editPlan,
-                    onStopRound = { stopping = true },
                 )
 
                 is TodayMode.Rest -> RestBlock(

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,18 +55,33 @@ private const val SHORT_PLAN = 10
 /** A plan to look over: everything in it can be changed, and nothing needs to be. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PlanBlock(draft: PlanDraft, state: PlannerState, planner: SessionPlanner) {
+fun PlanBlock(
+    draft: PlanDraft,
+    state: PlannerState,
+    planner: SessionPlanner,
+    onEndSession: () -> Unit,
+) {
     BackHandler(onBack = planner::discard)
+
+    // Sessions begun before 2.4 have no plan, but can still be ended.
+    if (draft.round?.plan?.isEmpty() == true) {
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.plan_none), style = MaterialTheme.typography.bodyLarge)
+        EndSession(onEndSession)
+        return
+    }
 
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var asking by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringResource(if (draft.round == null) R.string.plan_title else R.string.plan_ahead_title),
-            style = MaterialTheme.typography.headlineMedium,
-        )
+        if (draft.round != null) {
+            Text(
+                text = stringResource(R.string.plan_ahead_title),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+        }
         Text(
             text = stringResource(R.string.plan_body),
             style = MaterialTheme.typography.bodyMedium,
@@ -130,9 +146,7 @@ fun PlanBlock(draft: PlanDraft, state: PlannerState, planner: SessionPlanner) {
         ) {
             Text(stringResource(if (draft.round == null) R.string.round_start_action else R.string.plan_save))
         }
-        TextButton(onClick = planner::discard, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.back))
-        }
+        if (draft.round != null) EndSession(onEndSession)
     }
 
     editing?.let { index ->
@@ -163,6 +177,18 @@ fun PlanBlock(draft: PlanDraft, state: PlannerState, planner: SessionPlanner) {
                 asking = false
             },
         )
+    }
+}
+
+@Composable
+private fun EndSession(onClick: () -> Unit) {
+    Spacer(Modifier.height(12.dp))
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(stringResource(R.string.round_stop))
     }
 }
 

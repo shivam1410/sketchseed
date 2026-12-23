@@ -3,6 +3,19 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.6.0] - 2026-12-23
+
+### Changed
+- The plan is a page of its own, behind the pencil at the top. Ending a session early is there
+  too, and both can be reached after the day's sketch is done.
+- *Click and finish* and *Finish without photo* share a line. *Show ref* sits beside Pinterest
+  and Google, whether or not the photos have been seen.
+
+### Removed
+- The two-minute timer and the *welcome back* line.
+- The introduction above the form for a new session, and its random sketch button. The dice at
+  the top does the same.
+
 ## [2.5.0] - 2026-12-23
 
 ### Changed
@@ -111,6 +124,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.6.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.6.0
 [2.5.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.5.0
 [2.4.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.4.0
 [2.3.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.3.0

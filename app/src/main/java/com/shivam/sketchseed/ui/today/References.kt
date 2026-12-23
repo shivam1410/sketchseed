@@ -90,7 +90,8 @@ fun ReferencesSection(
         val query = stringResource(R.string.search_query_suffix, subject)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOfNotNull(
-                (R.string.references_show to { onLoad(subject) }).takeIf { photos == null },
+                (R.string.references_show to { if (photos == null) onLoad(subject) else hidden = false })
+                    .takeIf { photos == null || hidden },
                 R.string.search_pinterest to { onOpenPage(ReferenceSearch.pinterest(query).toString()) },
                 R.string.search_google to { onOpenPage(ReferenceSearch.googleImages(query).toString()) },
             ).forEach { (label, onClick) ->
@@ -116,7 +117,7 @@ private fun ColumnScope.Photos(
     onOpenPage: (String) -> Unit,
 ) {
     when {
-        state == null -> Unit
+        state == null || hidden -> Unit
 
         state.loading -> CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
 
@@ -132,13 +133,6 @@ private fun ColumnScope.Photos(
             if (state.photos == null) {
                 TextButton(onClick = onLoad) { Text(stringResource(R.string.references_retry)) }
             }
-        }
-
-        hidden -> OutlinedButton(
-            onClick = { onHide(false) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.references_unhide))
         }
 
         else -> {

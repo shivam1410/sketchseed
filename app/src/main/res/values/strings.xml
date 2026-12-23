@@ -171,13 +171,7 @@
     <string name="tutorial_save_failed">Couldn\'t save that link. Try again.</string>
 
     <!-- Rounds -->
-    <string name="round_start_title">Start small</string>
     <string name="round_next_title">Go again?</string>
-    <string name="round_start_body">Say what you want to learn or draw, then get one thing to draw at a time. Two minutes is enough, and a missed day changes nothing.</string>
-    <plurals name="round_sketches_kept">
-        <item quantity="one">Your %1$d sketch so far is safe in Journey, and it counts.</item>
-        <item quantity="other">Your %1$d sketches so far are safe in Journey, and they count.</item>
-    </plurals>
     <string name="round_over_none">That session went by quietly</string>
     <plurals name="round_over_made">
         <item quantity="one">You made %1$d sketch</item>
@@ -228,7 +222,6 @@
     </string-array>
 
     <!-- Drawing today -->
-    <string name="welcome_back">Welcome back. Here\'s your next one.</string>
     <string name="sketch_and_days_left">Sketch %1$d · %2$s</string>
     <plurals name="days_left">
         <item quantity="one">Last day</item>
@@ -236,21 +229,17 @@
     </plurals>
     <string name="shuffle">Shuffle (%1$d of %2$d left)</string>
     <string name="shuffle_none">No shuffles left today</string>
-    <string name="two_minutes_start">Just two minutes</string>
-    <string name="two_minutes_left">%1$d:%2$02d</string>
-    <string name="two_minutes_done">That counts. Stop here or keep going.</string>
-    <string name="finish_with_photo">Photograph it and finish</string>
-    <string name="finish_without_photo">Finish without a photo</string>
+    <string name="finish_with_photo">Click and finish</string>
+    <string name="finish_without_photo">Finish without photo</string>
     <string name="redraw_hint">Again! You first drew this on %1$s. You\'ll see both side by side after.</string>
     <string name="redraw_then">Then</string>
     <string name="redraw_now">Now</string>
 
     <!-- Reference photos -->
-    <string name="references_show">See photos</string>
+    <string name="references_show">Show ref</string>
     <string name="references_photo">Photo %1$d of %2$d: %3$s</string>
     <string name="references_credit">“%1$s” by %2$s · %3$s · Openverse</string>
     <string name="references_hide">Hide and draw from memory</string>
-    <string name="references_unhide">Show the photos again</string>
     <string name="references_none">No photos found for this one.</string>
     <string name="references_failed">Couldn\'t load photos.</string>
     <string name="references_retry">Try again</string>
@@ -297,6 +286,7 @@
     <string name="plan_ahead_title">Still to come</string>
     <string name="plan_body">Each step gets a new subject every time. Tap a step to change it.</string>
     <string name="plan_part">Part %1$d</string>
+    <string name="plan_none">This session has no plan. Its sketches come one day at a time until it ends.</string>
     <string name="plan_open">See or change the plan</string>
     <string name="plan_save">Save</string>
     <string name="plan_step_edit">Change this step</string>
@@ -331,7 +321,6 @@
 
     <!-- Random sketch -->
     <string name="random_title">Random sketch</string>
-    <string name="random_offer">Just give me something to draw</string>
     <string name="random_another">Another one (%1$d of %2$d left)</string>
     <string name="random_photo">Add a photo</string>
     <string name="random_body">It\'s saved once you add a photo. Your session stays where it is.</string>

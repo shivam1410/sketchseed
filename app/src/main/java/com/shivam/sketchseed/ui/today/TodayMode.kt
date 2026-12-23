@@ -10,35 +10,45 @@ import java.time.LocalDate
 sealed interface TodayMode {
     data object Loading : TodayMode
 
+    /** A round is running, whether or not today's sketch is done. */
+    sealed interface Running : TodayMode {
+        val round: Round
+
+        /** How many of its sketches are done. */
+        val drawn: Int
+    }
+
     /** No round is running, so pick one. [finished] is the one that just ended, if any. */
     data class Choose(
         val finished: Round?,
         /** What was drawn in it. */
         val made: List<DayRecord>,
-        val totalSketches: Int,
         /** The latest round however it ended, or null when this is the first. */
         val previous: Round?,
     ) : TodayMode
 
     /** There is something to draw. */
     data class Draw(
-        val round: Round,
+        override val round: Round,
+        override val drawn: Int,
         val daily: DailyPrompt,
         /** This will be the user's nth sketch. */
         val number: Int,
         val daysLeft: Int,
+    ) : Running {
         /** Which sketch of its plan this is, or null in a round without one. */
-        val position: Int?,
-        val welcomeBack: Boolean,
-    ) : TodayMode
+        val position: Int? get() = (drawn + 1).takeIf { round.plan.isNotEmpty() }
+    }
 
     /** Today's sketch is done. [earlier] is the one it drew again, if it did. */
-    data class Rest(val finished: DayRecord, val earlier: DayRecord?) : TodayMode
+    data class Rest(
+        override val round: Round,
+        override val drawn: Int,
+        val finished: DayRecord,
+        val earlier: DayRecord?,
+    ) : Running
 
     companion object {
-        /** Days since the last sketch that make this a return rather than a day off. */
-        const val AWAY_DAYS = 3
-
         fun of(
             records: List<DayRecord>,
             round: Round?,
@@ -56,23 +66,21 @@ sealed interface TodayMode {
                 return Choose(
                     finished = round?.takeUnless { it.stopped },
                     made = records.filter { round != null && it.roundId == round.id },
-                    totalSketches = records.size,
                     previous = round,
                 )
             }
 
+            val drawn = round.sketchesIn(records).size
             if (done != null) {
-                return Rest(done, earlier = records.firstOrNull { it.day == done.redrawOf })
+                return Rest(round, drawn, done, earlier = records.firstOrNull { it.day == done.redrawOf })
             }
 
-            val last = records.maxOfOrNull { it.completedOn }
             return Draw(
                 round = round,
+                drawn = drawn,
                 daily = DailyPrompt.of(round, records, subjects, today),
                 number = records.size + 1,
                 daysLeft = round.daysLeft(today),
-                position = (round.sketchesIn(records).size + 1).takeIf { round.plan.isNotEmpty() },
-                welcomeBack = last != null && !last.plusDays(AWAY_DAYS.toLong()).isAfter(today),
             )
         }
     }
