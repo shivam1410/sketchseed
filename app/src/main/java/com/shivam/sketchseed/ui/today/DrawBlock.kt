@@ -2,6 +2,7 @@ package com.shivam.sketchseed.ui.today
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,17 +28,17 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.DailyPrompt
 import com.shivam.sketchseed.domain.model.Round
+import com.shivam.sketchseed.ui.round.exercise
 import com.shivam.sketchseed.ui.round.label
 import com.shivam.sketchseed.ui.round.sessionTitle
-import com.shivam.sketchseed.ui.round.twists
 import com.shivam.sketchseed.ui.theme.OverlineStyle
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -55,6 +56,8 @@ fun DrawBlock(
     onShuffle: () -> Unit,
     onMarkDone: () -> Unit,
     onAddPhoto: () -> Unit,
+    onSeeHow: (String) -> Unit,
+    onOpenPlan: () -> Unit,
     onStopRound: () -> Unit,
 ) {
     val daily = mode.daily
@@ -78,11 +81,15 @@ fun DrawBlock(
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        text = stringResource(
-            R.string.sketch_and_days_left,
-            mode.number,
-            pluralStringResource(R.plurals.days_left, mode.daysLeft, mode.daysLeft),
-        ).uppercase(),
+        text = if (mode.position != null) {
+            stringResource(R.string.sketch_of, mode.position, mode.round.lengthDays)
+        } else {
+            stringResource(
+                R.string.sketch_and_days_left,
+                mode.number,
+                pluralStringResource(R.plurals.days_left, mode.daysLeft, mode.daysLeft),
+            )
+        }.uppercase(),
         style = OverlineStyle,
         color = MaterialTheme.colorScheme.primary,
     )
@@ -107,7 +114,7 @@ fun DrawBlock(
 
     ShuffleButton(daily.shufflesLeft, onShuffle)
     Spacer(Modifier.height(8.dp))
-    TwistCard(daily)
+    ExerciseCard(daily, onSeeHow)
     Spacer(Modifier.height(12.dp))
     TwoMinutes(subject = daily.prompt.text)
 
@@ -125,6 +132,9 @@ fun DrawBlock(
     }
 
     Spacer(Modifier.height(24.dp))
+    if (mode.position != null) {
+        TextButton(onClick = onOpenPlan) { Text(stringResource(R.string.plan_open)) }
+    }
     TextButton(onClick = onStopRound) {
         Text(
             text = stringResource(R.string.round_stop),
@@ -135,13 +145,13 @@ fun DrawBlock(
 }
 
 @Composable
-private fun ShuffleButton(left: Int, onShuffle: () -> Unit) {
+fun ShuffleButton(left: Int, onShuffle: () -> Unit, label: Int = R.string.shuffle) {
     TextButton(onClick = onShuffle, enabled = left > 0) {
         Icon(Icons.Outlined.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
             if (left > 0) {
-                stringResource(R.string.shuffle, left, Round.MAX_SHUFFLES)
+                stringResource(label, left, Round.MAX_SHUFFLES)
             } else {
                 stringResource(R.string.shuffle_none)
             },
@@ -149,22 +159,30 @@ private fun ShuffleButton(left: Int, onShuffle: () -> Unit) {
     }
 }
 
+/** What to practise. [onSeeHow] looks up what it means, for someone who has never done it. */
 @Composable
-private fun TwistCard(daily: DailyPrompt) {
-    val options = stringArrayResource(daily.skill.twists)
+private fun ExerciseCard(daily: DailyPrompt, onSeeHow: (String) -> Unit) {
+    val heading = daily.step?.theme ?: stringResource(daily.skill.label)
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
+            if (heading.isNotBlank()) {
+                Text(
+                    text = heading.uppercase(),
+                    style = OverlineStyle,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(4.dp))
+            }
             Text(
-                text = stringResource(daily.skill.label).uppercase(),
-                style = OverlineStyle,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = options[daily.twistSeed % options.size],
+                text = daily.exercise(LocalResources.current),
                 style = MaterialTheme.typography.titleMedium,
             )
+            daily.step?.how?.takeIf { it.isNotBlank() }?.let { how ->
+                TextButton(onClick = { onSeeHow(how) }, contentPadding = PaddingValues(0.dp)) {
+                    Text(stringResource(R.string.see_how))
+                }
+            }
         }
     }
 }

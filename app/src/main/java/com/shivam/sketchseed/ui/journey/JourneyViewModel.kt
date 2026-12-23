@@ -23,20 +23,28 @@ fun List<DayRecord>.numbered(): List<NumberedSketch> =
     sortedWith(compareBy({ it.completedAt }, { it.day }))
         .mapIndexed { index, record -> NumberedSketch(index + 1, record) }
 
-/** Everything drawn in one session. A null [round] is what came before sessions existed. */
-data class SessionSketches(val round: Round?, val sketches: List<NumberedSketch>)
+/**
+ * Everything drawn in one session. A null [round] is what came before sessions existed,
+ * or when [random] the sketches made outside any.
+ */
+data class SessionSketches(
+    val round: Round?,
+    val sketches: List<NumberedSketch>,
+    val random: Boolean = false,
+)
 
 /** Newest first, both the sessions and the sketches in them. */
 fun List<DayRecord>.bySession(rounds: List<Round>): List<SessionSketches> =
     numbered().reversed()
-        .groupBy { sketch -> rounds.firstOrNull { it.id == sketch.record.roundId } }
-        .map { (round, sketches) -> SessionSketches(round, sketches) }
+        .groupBy { sketch -> rounds.firstOrNull { it.id == sketch.record.roundId } to sketch.record.random }
+        .map { (group, sketches) -> SessionSketches(group.first, sketches, random = group.second) }
 
 data class JourneyUiState(
     val loading: Boolean = true,
     val sessions: List<SessionSketches> = emptyList(),
 ) {
     val sketchCount: Int get() = sessions.sumOf { it.sketches.size }
+    val sessionCount: Int get() = sessions.count { !it.random }
 }
 
 class JourneyViewModel(private val journey: JourneyRepository) : ViewModel() {

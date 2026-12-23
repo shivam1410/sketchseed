@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Used by Google Drive backup, the update check, and the titles and
-         pictures of saved YouTube links, and by nothing else.
+    <!-- Used by Google Drive backup, the update check, the titles and
+         pictures of saved YouTube links, reference photos when asked for, and
+         plans from Claude when the user adds a key and asks for one.
          The journey itself never talks to a server: no account, no sync, no
          analytics. -->
     <uses-permission android:name="android.permission.INTERNET" />

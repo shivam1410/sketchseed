@@ -133,6 +133,7 @@ fun SettingsScreen(
     val consentRequest by viewModel.consentRequest.collectAsStateWithLifecycle()
     val updateState by viewModel.update.state.collectAsStateWithLifecycle()
     val driveMessage by viewModel.driveMessage.collectAsStateWithLifecycle()
+    val hasAiKey by viewModel.hasAiKey.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmingReset by remember { mutableStateOf(false) }
@@ -291,6 +292,13 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.settings_drive_signout))
             }
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(24.dp))
+
+            // ── Planning with AI ─────────────────────────────────────────────
+            AiSection(hasKey = hasAiKey, onSave = viewModel::saveAiKey, onRemove = viewModel::removeAiKey)
 
             Spacer(Modifier.height(24.dp))
             HorizontalDivider()

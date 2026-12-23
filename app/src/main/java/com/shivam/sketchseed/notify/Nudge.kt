@@ -27,7 +27,7 @@ enum class Nudge {
             drawnToday -> CLEAR
             round != null && round.isActive(today) -> DRAW
             !isFirst -> SILENT
-            round != null && !round.stopped && today == round.lastDay.plusDays(1) -> SESSION_OVER
+            round != null && !round.stopped && today == round.lastDay?.plusDays(1) -> SESSION_OVER
             else -> START_SESSION
         }
     }

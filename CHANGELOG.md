@@ -3,6 +3,24 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.4.0] - 2026-12-23
+
+### Added
+- Sessions have a goal and a plan. Pick what to get better at, look the steps over, change any
+  of them, and start. The last sketch draws the first one again, side by side.
+- A random sketch, from the dice at the top or the home screen, that leaves the session alone.
+  It is saved only with a photo, under *Random sketches* in Journey.
+- Your own list of things to draw, which come up more often. It is part of the backup.
+- Forty subjects to find around you, such as *a shoe by your door*.
+- *See how* beside each step.
+- Optional: describe a goal in your own words and have Claude plan it, with your own Anthropic
+  API key.
+
+### Changed
+- A session counts sketches instead of days, so a day off never skips a step. One that is
+  already running keeps to its days until it ends.
+- **Pinterest** and **Google** are buttons of their own again.
+
 ## [2.3.0] - 2026-12-23
 
 ### Added
@@ -79,6 +97,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.4.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.4.0
 [2.3.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.3.0
 [2.2.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.2.1
 [2.2.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.2.0

@@ -1,8 +1,8 @@
 package com.shivam.sketchseed.ui.today
 
 import com.shivam.sketchseed.domain.DailyPrompt
+import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.DayRecord
-import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.domain.model.Round
 import java.time.LocalDate
 
@@ -27,6 +27,8 @@ sealed interface TodayMode {
         /** This will be the user's nth sketch. */
         val number: Int,
         val daysLeft: Int,
+        /** Which sketch of its plan this is, or null in a round without one. */
+        val position: Int?,
         val welcomeBack: Boolean,
     ) : TodayMode
 
@@ -40,12 +42,13 @@ sealed interface TodayMode {
         fun of(
             records: List<DayRecord>,
             round: Round?,
-            prompts: List<Prompt>,
+            subjects: Subjects,
             today: LocalDate,
         ): TodayMode {
-            if (prompts.isEmpty()) return Loading
+            if (subjects.pack.isEmpty()) return Loading
 
-            val done = records.firstOrNull { it.completedOn == today }
+            // A random sketch leaves the session where it was, so its next step still stands.
+            val done = records.firstOrNull { it.completedOn == today && !it.random }
             // The last day drawn is the end; waiting for tomorrow to say so wastes the moment.
             val finishedToday = done != null && done.roundId == round?.id && today == round?.lastDay
 
@@ -65,9 +68,10 @@ sealed interface TodayMode {
             val last = records.maxOfOrNull { it.completedOn }
             return Draw(
                 round = round,
-                daily = DailyPrompt.of(round, records, prompts, today),
+                daily = DailyPrompt.of(round, records, subjects, today),
                 number = records.size + 1,
                 daysLeft = round.daysLeft(today),
+                position = (round.sketchesIn(records).size + 1).takeIf { round.plan.isNotEmpty() },
                 welcomeBack = last != null && !last.plusDays(AWAY_DAYS.toLong()).isAfter(today),
             )
         }

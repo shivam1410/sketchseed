@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,6 +19,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -34,7 +38,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
+import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.references.ReferencePhoto
+import com.shivam.sketchseed.ui.search.ReferenceSearch
 
 /**
  * Something to look at when the object is not to hand.
@@ -42,69 +48,104 @@ import com.shivam.sketchseed.references.ReferencePhoto
  * Nothing is fetched until asked for, and the photos can be put away again: drawing
  * from memory after a good look is an exercise of its own.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReferencesSection(
-    subject: String,
+    prompt: Prompt,
     state: ReferenceState?,
-    onLoad: () -> Unit,
-    onSearchWeb: () -> Unit,
+    onLoad: (String) -> Unit,
     onOpenPage: (String) -> Unit,
 ) {
+    // "Something with a lid" finds nothing worth seeing. What it turned out to be does.
+    var found by rememberSaveable(prompt.text) { mutableStateOf<String?>(null) }
+    val subject = if (prompt.examples.isEmpty()) prompt.searchTerm else found
+    val photos = state?.takeIf { it.subject == subject }
     var hidden by rememberSaveable(subject) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        when {
-            state == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(
-                    R.string.references_show to onLoad,
-                    R.string.references_web to onSearchWeb,
-                ).forEach { (label, onClick) ->
-                    OutlinedButton(
-                        onClick = onClick,
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text(stringResource(label), textAlign = TextAlign.Center)
-                    }
-                }
-            }
-
-            state.loading -> CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
-
-            state.photos.isNullOrEmpty() -> {
-                Text(
-                    text = stringResource(
-                        if (state.photos == null) R.string.references_failed else R.string.references_none,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                if (state.photos == null) {
-                    TextButton(onClick = onLoad) { Text(stringResource(R.string.references_retry)) }
-                }
-            }
-
-            hidden -> OutlinedButton(
-                onClick = { hidden = false },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.references_unhide))
-            }
-
-            else -> {
-                PhotoPager(subject, state.photos, onOpenPage)
-                TextButton(onClick = { hidden = true }) {
-                    Text(stringResource(R.string.references_hide))
+        if (prompt.examples.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.references_examples),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                prompt.examples.forEach { example ->
+                    FilterChip(
+                        selected = found == example,
+                        onClick = { found = example },
+                        label = { Text(example) },
+                    )
                 }
             }
         }
+        if (subject == null) return@Column
 
-        if (state != null && !state.loading) {
-            TextButton(onClick = onSearchWeb) { Text(stringResource(R.string.references_web)) }
+        Photos(subject, photos, hidden, { hidden = it }, { onLoad(subject) }, onOpenPage)
+
+        val query = stringResource(R.string.search_query_suffix, subject)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOfNotNull(
+                (R.string.references_show to { onLoad(subject) }).takeIf { photos == null },
+                R.string.search_pinterest to { onOpenPage(ReferenceSearch.pinterest(query).toString()) },
+                R.string.search_google to { onOpenPage(ReferenceSearch.googleImages(query).toString()) },
+            ).forEach { (label, onClick) ->
+                OutlinedButton(
+                    onClick = onClick,
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(stringResource(label), textAlign = TextAlign.Center, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Photos(
+    subject: String,
+    state: ReferenceState?,
+    hidden: Boolean,
+    onHide: (Boolean) -> Unit,
+    onLoad: () -> Unit,
+    onOpenPage: (String) -> Unit,
+) {
+    when {
+        state == null -> Unit
+
+        state.loading -> CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
+
+        state.photos.isNullOrEmpty() -> {
+            Text(
+                text = stringResource(
+                    if (state.photos == null) R.string.references_failed else R.string.references_none,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (state.photos == null) {
+                TextButton(onClick = onLoad) { Text(stringResource(R.string.references_retry)) }
+            }
+        }
+
+        hidden -> OutlinedButton(
+            onClick = { onHide(false) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.references_unhide))
+        }
+
+        else -> {
+            PhotoPager(subject, state.photos, onOpenPage)
+            TextButton(onClick = { onHide(true) }) {
+                Text(stringResource(R.string.references_hide))
+            }
         }
     }
 }

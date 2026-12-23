@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,20 +34,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
+import com.shivam.sketchseed.domain.Goal
+import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Round
-import com.shivam.sketchseed.domain.model.Skill
 import com.shivam.sketchseed.ui.components.ReminderTimes
 import com.shivam.sketchseed.ui.components.SectionHeader
+import com.shivam.sketchseed.ui.components.ThenAndNow
 import com.shivam.sketchseed.ui.today.TodayMode
 import java.io.File
 
-/** What someone settled on for their next round. */
+/** What someone would like from their next round. */
 data class RoundChoice(
-    val title: String,
-    val days: Int,
+    val goal: String,
+    /** The ready-made one, or null when [goal] is in their own words. */
+    val ready: Goal?,
+    val sketches: Int,
+    val subjects: List<String>,
     val reminders: List<Int>,
-    val skill: Skill,
 )
 
 private val LENGTHS = listOf(7, 21, 30)
@@ -55,10 +60,14 @@ private val LENGTHS = listOf(7, 21, 30)
 @Composable
 fun ChooseRoundBlock(
     mode: TodayMode.Choose,
+    planner: PlannerState,
     initialReminders: List<Int>,
     resolvePhoto: (String) -> File?,
     onOpenSketch: (Int) -> Unit,
-    onStart: (RoundChoice) -> Unit,
+    onPlan: (RoundChoice) -> Unit,
+    onStopPlanning: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenRandom: () -> Unit,
 ) {
     Spacer(Modifier.height(32.dp))
 
@@ -102,7 +111,7 @@ fun ChooseRoundBlock(
     }
 
     Spacer(Modifier.height(28.dp))
-    RoundForm((mode.previous?.id ?: 0) + 1, initialReminders, onStart)
+    RoundForm(planner, initialReminders, onPlan, onStopPlanning, onOpenSettings, onOpenRandom)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -122,6 +131,15 @@ private fun RoundSummary(
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(16.dp))
+
+    // Ending on the first subject again is the clearest thing a session has to say.
+    val last = made.maxByOrNull { it.completedAt }
+    val now = last?.photoFileName?.let(resolvePhoto)
+    val then = made.firstOrNull { it.day == last?.redrawOf }?.photoFileName?.let(resolvePhoto)
+    if (now != null && then != null) {
+        ThenAndNow(then = then, now = now)
+        Spacer(Modifier.height(16.dp))
+    }
 
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -154,46 +172,59 @@ private fun RoundSummary(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RoundForm(
-    number: Int,
+    planner: PlannerState,
     initialReminders: List<Int>,
-    onStart: (RoundChoice) -> Unit,
+    onPlan: (RoundChoice) -> Unit,
+    onStopPlanning: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenRandom: () -> Unit,
 ) {
-    var days by rememberSaveable { mutableStateOf<Int?>(LENGTHS.first()) }
+    // Which ready-made goal, or null for one in their own words.
+    var picked by rememberSaveable { mutableStateOf<Int?>(0) }
+    var goal by rememberSaveable { mutableStateOf("") }
+    var sketches by rememberSaveable { mutableStateOf<Int?>(LENGTHS.first()) }
     var custom by rememberSaveable { mutableStateOf("") }
-    var skill by rememberSaveable { mutableStateOf(Skill.MIX) }
-    var title by rememberSaveable { mutableStateOf("") }
+    var wanted by rememberSaveable { mutableStateOf("") }
     var reminders by rememberSaveable { mutableStateOf(initialReminders) }
-    var showMore by rememberSaveable { mutableStateOf(false) }
 
-    val length = days ?: custom.toIntOrNull()?.takeIf { it in 1..Round.MAX_DAYS }
+    val length = sketches ?: custom.toIntOrNull()?.takeIf { it in 1..Round.MAX_DAYS }
+    val ready = picked?.let(planner.goals::getOrNull)
 
     Column(Modifier.fillMaxWidth()) {
-        SectionHeader(stringResource(R.string.round_title_header))
-        OutlinedTextField(
-            value = title,
-            onValueChange = { title = it.take(Round.MAX_TITLE) },
-            placeholder = { Text(stringResource(R.string.session_untitled, number)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SectionHeader(stringResource(R.string.goal_header))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            planner.goals.forEachIndexed { index, option ->
+                FilterChip(
+                    selected = picked == index,
+                    onClick = { picked = index },
+                    label = { Text(option.title) },
+                )
+            }
+            FilterChip(
+                selected = picked == null,
+                onClick = { picked = null },
+                label = { Text(stringResource(R.string.goal_own)) },
+            )
+        }
+        if (picked == null) OwnGoal(goal, { goal = it }, planner.hasKey, onOpenSettings)
 
         Spacer(Modifier.height(20.dp))
         SectionHeader(stringResource(R.string.round_days_header))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LENGTHS.forEach { option ->
                 FilterChip(
-                    selected = days == option,
-                    onClick = { days = option },
-                    label = { Text(pluralStringResource(R.plurals.round_days, option, option)) },
+                    selected = sketches == option,
+                    onClick = { sketches = option },
+                    label = { Text(option.toString()) },
                 )
             }
             FilterChip(
-                selected = days == null,
-                onClick = { days = null },
+                selected = sketches == null,
+                onClick = { sketches = null },
                 label = { Text(stringResource(R.string.round_days_custom)) },
             )
         }
-        if (days == null) {
+        if (sketches == null) {
             OutlinedTextField(
                 value = custom,
                 onValueChange = { text -> custom = text.filter(Char::isDigit).take(3) },
@@ -204,35 +235,61 @@ private fun RoundForm(
         }
 
         Spacer(Modifier.height(20.dp))
+        SectionHeader(stringResource(R.string.goal_subjects_header))
+        OutlinedTextField(
+            value = wanted,
+            onValueChange = { wanted = it.take(Round.MAX_GOAL) },
+            placeholder = { Text(stringResource(R.string.subjects_hint)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(Modifier.height(20.dp))
         SectionHeader(stringResource(R.string.settings_reminders_header))
         ReminderTimes(times = reminders, onChange = { reminders = it })
 
-        // Folded away: it does not need deciding to begin.
-        TextButton(onClick = { showMore = !showMore }) {
-            Text(stringResource(if (showMore) R.string.round_fewer_options else R.string.round_more_options))
-        }
-
-        if (showMore) {
-            Spacer(Modifier.height(8.dp))
-            SectionHeader(stringResource(R.string.round_skill_header))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Skill.entries.forEach { option ->
-                    FilterChip(
-                        selected = skill == option,
-                        onClick = { skill = option },
-                        label = { Text(stringResource(option.label)) },
-                    )
-                }
+        Spacer(Modifier.height(16.dp))
+        planner.error?.let { PlanError(it) }
+        if (planner.working) {
+            Working(R.string.plan_working, onStopPlanning)
+        } else {
+            Button(
+                onClick = {
+                    length?.let {
+                        onPlan(RoundChoice(ready?.title ?: goal.trim(), ready, it, Subjects.parse(wanted), reminders))
+                    }
+                },
+                enabled = length != null && (ready != null || planner.hasKey && goal.isNotBlank()),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(if (picked == null) R.string.plan_write else R.string.plan_see))
             }
         }
 
         Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { length?.let { onStart(RoundChoice(title, it, reminders, skill)) } },
-            enabled = length != null,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.round_start_action))
+        OutlinedButton(onClick = onOpenRandom, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.random_offer))
         }
     }
+}
+
+/** A goal in the user's own words, which takes an AI to plan. */
+@Composable
+private fun OwnGoal(goal: String, onChange: (String) -> Unit, hasKey: Boolean, onOpenSettings: () -> Unit) {
+    if (!hasKey) {
+        Text(
+            text = stringResource(R.string.goal_needs_key),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings_open)) }
+        return
+    }
+    OutlinedTextField(
+        value = goal,
+        onValueChange = { onChange(it.take(Round.MAX_GOAL)) },
+        placeholder = { Text(stringResource(R.string.goal_hint)) },
+        supportingText = { Text(stringResource(R.string.goal_sent)) },
+        minLines = 3,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }

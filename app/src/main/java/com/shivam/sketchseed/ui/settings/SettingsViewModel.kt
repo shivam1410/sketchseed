@@ -79,6 +79,20 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         initialValue = SettingsUiState(),
     )
 
+    // ── Planning with AI ─────────────────────────────────────────────────────
+
+    val hasAiKey: StateFlow<Boolean> = container.aiKey.hasKey
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+
+    /** [onResult] gets false when that was not a key, and nothing was saved. */
+    fun saveAiKey(key: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(container.aiKey.save(key)) }
+    }
+
+    fun removeAiKey() {
+        viewModelScope.launch { container.aiKey.remove() }
+    }
+
     // ── Toggles ──────────────────────────────────────────────────────────────
 
     fun setAutoDriveBackup(enabled: Boolean) {

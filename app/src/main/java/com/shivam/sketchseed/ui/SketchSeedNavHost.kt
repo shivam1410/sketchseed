@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import com.shivam.sketchseed.ui.daydetail.DayDetailScreen
 import com.shivam.sketchseed.ui.daydetail.DayDetailViewModel
 import com.shivam.sketchseed.ui.journey.JourneyScreen
+import com.shivam.sketchseed.ui.random.RandomScreen
 import com.shivam.sketchseed.ui.settings.SettingsScreen
 import com.shivam.sketchseed.ui.today.TodayScreen
 import com.shivam.sketchseed.ui.tutorials.TutorialsScreen
@@ -19,6 +20,7 @@ private object Routes {
     const val JOURNEY = "journey"
     const val SETTINGS = "settings"
     const val TUTORIALS = "tutorials"
+    const val RANDOM = "random"
     const val DAY = "day"
     const val DAY_PATTERN = "$DAY/{${DayDetailViewModel.ARG_DAY}}"
 
@@ -36,7 +38,21 @@ fun SketchSeedNavHost(resolvePhoto: (String) -> File?) {
                 onOpenTutorials = { navController.navigate(Routes.TUTORIALS) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenDay = { navController.navigate(Routes.day(it)) },
+                // A second tap before it opens should not stack two.
+                onOpenRandom = { navController.navigate(Routes.RANDOM) { launchSingleTop = true } },
                 resolvePhoto = resolvePhoto,
+            )
+        }
+
+        composable(Routes.RANDOM) {
+            RandomScreen(
+                onBack = navController::popBackStack,
+                onSaved = { day ->
+                    // Back from the sketch leads home, not to a page that is finished with.
+                    navController.navigate(Routes.day(day)) {
+                        popUpTo(Routes.RANDOM) { inclusive = true }
+                    }
+                },
             )
         }
 

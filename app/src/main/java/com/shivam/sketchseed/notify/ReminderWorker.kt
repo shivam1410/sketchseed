@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.shivam.sketchseed.SketchSeedApplication
 import com.shivam.sketchseed.domain.DailyPrompt
+import com.shivam.sketchseed.domain.Subjects
 import java.io.IOException
 import java.time.LocalTime
 import kotlinx.coroutines.flow.first
@@ -62,7 +63,8 @@ class ReminderWorker(
                     Log.e(TAG, "Prompt pack unreadable; nothing to remind about", e)
                     return Result.failure()
                 }
-                val daily = DailyPrompt.of(checkNotNull(round), records, pack.prompts, today)
+                val subjects = Subjects(pack.prompts, mine = container.subjectRepository.mine.first())
+                val daily = DailyPrompt.of(checkNotNull(round), records, subjects, today)
                 container.reminders.showPrompt(daily.prompt.text)
             }
 

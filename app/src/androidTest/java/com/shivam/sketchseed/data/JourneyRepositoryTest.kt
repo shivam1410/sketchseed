@@ -8,8 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.shivam.sketchseed.domain.model.Difficulty
 import com.shivam.sketchseed.domain.model.ExtraSketch
+import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Prompt
-import com.shivam.sketchseed.domain.model.Skill
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
@@ -27,6 +27,7 @@ class JourneyRepositoryTest {
     private val store = PreferenceDataStoreFactory.create { file }
     private val journey = JourneyRepository(store)
     private val today = LocalDate.of(2026, 12, 23)
+    private val week = listOf(PlanStep("Slowly", sketches = 6), PlanStep("Again", redraw = true))
 
     @After
     fun tearDown() {
@@ -58,7 +59,7 @@ class JourneyRepositoryTest {
 
     @Test
     fun aSessionKeepsItsTitleAndTimesAndCanBeRenamed() = runTest {
-        journey.startRound(7, Skill.LINES, today, title = " Hands ", reminders = listOf(1200, 540, 540))
+        journey.startRound(week, today, title = " Hands ", reminders = listOf(1200, 540, 540))
         assertEquals("Hands", journey.rounds.first().single().title)
         assertEquals(listOf(540, 1200), journey.rounds.first().single().reminders)
 
@@ -70,16 +71,17 @@ class JourneyRepositoryTest {
 
     @Test
     fun aDoubleTapBeginsOneRound() = runTest {
-        journey.startRound(7, Skill.LINES, today)
-        journey.startRound(7, Skill.LINES, today)
+        journey.startRound(week, today)
+        journey.startRound(week, today)
 
         assertEquals(1, journey.rounds.first().size)
     }
 
     @Test
     fun shufflingAndStoppingOnlyTouchTheLatestRound() = runTest {
-        journey.startRound(7, Skill.LINES, today)
-        journey.startRound(21, Skill.MIX, today.plusDays(7))
+        journey.startRound(listOf(PlanStep("Once")), today)
+        journey.complete(Prompt(1, "Apple", Difficulty.EASY), today.atTime(12, 0), roundId = 1)
+        journey.startRound(week, today.plusDays(7))
         journey.shuffle(today.plusDays(7))
         journey.stopRound()
 
@@ -88,6 +90,44 @@ class JourneyRepositoryTest {
         assertEquals(0, first.shuffles)
         assertEquals(true, second.stopped)
         assertEquals(1, second.shufflesOn(today.plusDays(7)))
+    }
+
+    @Test
+    fun theLastSketchOfThePlanFinishesTheSession() = runTest {
+        journey.startRound(listOf(PlanStep("Slowly", sketches = 2)), today)
+        journey.complete(Prompt(1, "Apple", Difficulty.EASY), today.atTime(12, 0), roundId = 1)
+        assertEquals(null, journey.rounds.first().single().finishedOnEpochDay)
+
+        val later = today.plusDays(40)
+        journey.complete(Prompt(2, "Leaf", Difficulty.EASY), later.atTime(12, 0), roundId = 1)
+
+        assertEquals(later.toEpochDay(), journey.rounds.first().single().finishedOnEpochDay)
+    }
+
+    @Test
+    fun randomSketchesNeverUseUpTheDayOrAStep() = runTest {
+        journey.startRound(listOf(PlanStep("Once")), today)
+        val apple = Prompt(1, "Apple", Difficulty.EASY)
+
+        assertEquals(1, journey.complete(apple, today.atTime(9, 0), random = true))
+        assertEquals(2, journey.complete(apple, today.atTime(10, 0), random = true))
+        assertEquals(null, journey.rounds.first().single().finishedOnEpochDay)
+        assertEquals(3, journey.complete(apple, today.atTime(11, 0), roundId = 1))
+        assertEquals(null, journey.complete(apple, today.atTime(12, 0), roundId = 1))
+    }
+
+    @Test
+    fun thePlanCanChangeWhileItRunsButNotItsLength() = runTest {
+        journey.startRound(week, today)
+        val other = listOf(PlanStep("Boldly", sketches = 7))
+
+        journey.changePlan(1, other, subjects = listOf("my cat"), avoided = listOf("Leaf", "Leaf"))
+        journey.changePlan(1, other + other, subjects = emptyList(), avoided = emptyList())
+
+        val round = journey.rounds.first().single()
+        assertEquals(other, round.plan)
+        assertEquals(listOf("my cat"), round.subjects)
+        assertEquals(listOf("Leaf"), round.avoided)
     }
 
     @Test

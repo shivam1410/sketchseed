@@ -11,6 +11,7 @@ import com.shivam.sketchseed.data.JourneyRepository
 import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
+import com.shivam.sketchseed.data.SubjectRepository
 import com.shivam.sketchseed.data.appDataStore
 import com.shivam.sketchseed.tutorials.TutorialRepository
 import java.io.File
@@ -55,6 +56,7 @@ class ExportContentsTest {
             promptRepository = PromptRepository(context),
             settingsRepository = settings,
             tutorialRepository = TutorialRepository(context.appDataStore),
+            subjectRepository = SubjectRepository(context.appDataStore),
             photoStore = photos,
             drive = DriveClient(),
             archive = BackupArchive(),

@@ -27,9 +27,7 @@
 
 
     <!-- Reference search -->
-    <string name="search_sheet_title">Reference images for “%1$s”</string>
     <string name="search_pinterest">Pinterest</string>
-    <string name="search_google_images">Google Images</string>
     <string name="search_query_suffix">%1$s sketch</string>
     <string name="no_browser_found">No browser available to open search.</string>
 
@@ -75,7 +73,7 @@
     </plurals>
 
     <string name="settings_drive_header">Google Drive backup</string>
-    <string name="settings_drive_explainer">Your sketches, sessions and saved tutorials, kept in a hidden folder in your own Google Drive. Manage it from Drive under Settings, Manage apps.</string>
+    <string name="settings_drive_explainer">Your sketches, sessions, saved tutorials and list of things to draw, kept in a hidden folder in your own Google Drive. Manage it from Drive under Settings, Manage apps.</string>
     <string name="settings_drive_auto_title">Back up automatically</string>
     <string name="settings_drive_auto_summary">Uploads shortly after you finish a day. Never interrupts you to sign in.</string>
     <string name="settings_drive_backup_now">Back up to Drive now</string>
@@ -111,7 +109,7 @@
 
     <string name="settings_danger_header">Sketches</string>
     <string name="settings_reset_title">Delete everything</string>
-    <string name="settings_reset_summary">Clears every sketch, photo and session. Saved tutorials stay. This cannot be undone.</string>
+    <string name="settings_reset_summary">Clears every sketch, photo and session. Saved tutorials and your list of things to draw stay. This cannot be undone.</string>
     <string name="settings_reset_confirm_title">Delete everything?</string>
     <plurals name="settings_reset_confirm_body">
         <item quantity="one">Your %1$d sketch and its photo will be permanently deleted.</item>
@@ -175,7 +173,7 @@
     <!-- Rounds -->
     <string name="round_start_title">Start small</string>
     <string name="round_next_title">Go again?</string>
-    <string name="round_start_body">Pick how long, then get one thing to draw each day. Two minutes is enough, and a missed day just passes.</string>
+    <string name="round_start_body">Pick something to get better at, then get one thing to draw at a time. Two minutes is enough, and a missed day changes nothing.</string>
     <plurals name="round_sketches_kept">
         <item quantity="one">Your %1$d sketch so far is safe in Journey, and it counts.</item>
         <item quantity="other">Your %1$d sketches so far are safe in Journey, and they count.</item>
@@ -185,16 +183,9 @@
         <item quantity="one">You made %1$d sketch</item>
         <item quantity="other">You made %1$d sketches</item>
     </plurals>
-    <string name="round_days_header">How long?</string>
-    <plurals name="round_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
-    </plurals>
+    <string name="round_days_header">How many sketches?</string>
     <string name="round_days_custom">Custom</string>
-    <string name="round_days_custom_label">Days, up to %1$d</string>
-    <string name="round_more_options">More options</string>
-    <string name="round_fewer_options">Fewer options</string>
-    <string name="round_skill_header">Practise</string>
+    <string name="round_days_custom_label">Sketches, up to %1$d</string>
     <string name="round_start_action">Start</string>
     <string name="round_stop">End this session early</string>
     <string name="round_stop_title">End this session?</string>
@@ -263,7 +254,6 @@
     <string name="references_none">No photos found for this one.</string>
     <string name="references_failed">Couldn\'t load photos.</string>
     <string name="references_retry">Try again</string>
-    <string name="references_web">Pinterest / Google</string>
 
     <string name="journey_stat_sketches">Sketches</string>
     <string name="journey_stat_rounds">Sessions</string>
@@ -273,7 +263,7 @@
 
     <string name="reminder_title">Two minutes of drawing?</string>
     <string name="reminder_start_title">Start a sketching session?</string>
-    <string name="reminder_start_body">Pick how many days. Two minutes a day is enough.</string>
+    <string name="reminder_start_body">Pick something to get better at. Two minutes a day is enough.</string>
     <string name="reminder_round_over_title">Your session is over</string>
     <string name="reminder_round_over_body">Come and see what you made.</string>
 
@@ -293,6 +283,68 @@
     <string name="reminders_none">No reminders for this session.</string>
     <string name="reminders_add">Add a time</string>
     <string name="reminders_remove">Remove %1$s</string>
+
+    <!-- Goals and plans -->
+    <string name="goal_header">What do you want to get better at?</string>
+    <string name="goal_own">In my own words…</string>
+    <string name="goal_hint">Such as: I want to draw my cat and my bike. I don\'t want to draw faces.</string>
+    <string name="goal_sent">Sent to Anthropic, who make Claude, when you tap the button below.</string>
+    <string name="goal_needs_key">Claude can write a plan for your own goal, using your own API key. Add it in Settings, or pick a goal above.</string>
+    <string name="goal_subjects_header">Anything you\'d love to draw?</string>
+    <string name="plan_see">See the plan</string>
+    <string name="plan_write">Write my plan</string>
+    <string name="plan_working">Writing your plan. This can take a minute.</string>
+    <string name="plan_reworking">Changing the plan. This can take a minute.</string>
+    <string name="plan_title">Your plan</string>
+    <string name="plan_ahead_title">Still to come</string>
+    <string name="plan_body">Each step gets a new subject every time. Tap a step to change it.</string>
+    <string name="plan_part">Part %1$d</string>
+    <string name="plan_open">See or change the plan</string>
+    <string name="plan_save">Save</string>
+    <string name="plan_step_edit">Change this step</string>
+    <string name="plan_easier">Make it easier</string>
+    <string name="plan_easier_request">Make it easier.</string>
+    <string name="plan_change">Change something</string>
+    <string name="plan_change_title">What should change?</string>
+    <string name="plan_change_hint">More shading, less perspective</string>
+    <string name="plan_change_action">Change it</string>
+    <string name="plan_avoid_header">Leaving out</string>
+    <string name="plan_failed_key">Claude didn\'t accept your API key. Check it in Settings.</string>
+    <string name="plan_failed_account">Your Anthropic account couldn\'t run this. Check its credit and model access in the Claude Console.</string>
+    <string name="plan_failed_busy">Claude is busy, or your account has reached its limit. Try again in a minute.</string>
+    <string name="plan_failed_offline">Couldn\'t reach Claude. Check your connection, or pick a ready-made goal.</string>
+    <string name="plan_failed_refused">Claude wouldn\'t plan that one. Try wording it differently.</string>
+    <string name="plan_failed_unreadable">That didn\'t come back as a plan. Try again, or pick a ready-made goal.</string>
+    <string name="sketch_of">Sketch %1$d of %2$d</string>
+    <string name="see_how">See how</string>
+    <string name="redraw_skipped">Use everything you\'ve practised since the start.</string>
+
+    <!-- Things to draw -->
+    <string name="subjects_header">Things you\'d love to draw</string>
+    <string name="subjects_body">These come up more often than the rest.</string>
+    <string name="subjects_hint">Such as my bike, my cat</string>
+    <string name="subjects_add">Add</string>
+    <string name="remove_item">Remove %1$s</string>
+    <string name="references_examples">What did you find? Tap one for photos of it.</string>
+    <string name="search_google">Google</string>
+
+    <!-- Random sketch -->
+    <string name="random_title">Random sketch</string>
+    <string name="random_offer">Just give me something to draw</string>
+    <string name="random_another">Another one (%1$d of %2$d left)</string>
+    <string name="random_photo">Add a photo</string>
+    <string name="random_body">It\'s saved once you add a photo. Your session stays where it is.</string>
+    <string name="random_photo_failed">That photo couldn\'t be saved. Try adding it again.</string>
+    <string name="session_random">Random sketches</string>
+
+    <!-- Planning with AI -->
+    <string name="settings_ai_header">Plans written by Claude</string>
+    <string name="settings_ai_explainer">Optional. With your own Anthropic API key, Claude can plan a session from a goal in your own words. Your goal and the plan are sent to Anthropic only when you ask for a plan or a change, and your account pays for it. The key is encrypted on this phone and is never part of a backup.</string>
+    <string name="settings_ai_key">Anthropic API key</string>
+    <string name="settings_ai_save">Save key</string>
+    <string name="settings_ai_saved">A key is saved on this phone.</string>
+    <string name="settings_ai_remove">Remove the key</string>
+    <string name="settings_ai_refused">That doesn\'t look like an Anthropic key. They start with sk-ant-.</string>
 
     <!-- Generic -->
     <string name="undo">Undo</string>

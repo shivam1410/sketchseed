@@ -2,6 +2,7 @@ package com.shivam.sketchseed.backup
 
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Difficulty
+import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.domain.model.Skill
 import com.shivam.sketchseed.tutorials.Tutorial
@@ -54,12 +55,27 @@ class BackupArchiveTest {
         photos: List<File> = emptyList(),
         tutorials: List<Tutorial> = emptyList(),
         rounds: List<Round> = emptyList(),
+        subjects: List<String> = emptyList(),
     ): ByteArray = ByteArrayOutputStream().also { out ->
-        archive.write(out, manifest(photos.size, records.size), records, photos, tutorials, rounds)
+        archive.write(out, manifest(photos.size, records.size), records, photos, tutorials, rounds, subjects)
     }.toByteArray()
 
     private fun readArchive(bytes: ByteArray): BackupContents =
         archive.read(ByteArrayInputStream(bytes), temp.newFolder())
+
+    @Test
+    fun `plans and the list of things to draw come back, tidied`() {
+        val plan = listOf(PlanStep("Slowly", sketches = 6, theme = "Lines"), PlanStep("Again", redraw = true))
+        val round = Round(id = 1, lengthDays = 7, startedOnEpochDay = 20_000L, plan = plan, goal = "Lines")
+        val broken = round.copy(id = 2, plan = plan.dropLast(1))
+
+        val restored = readArchive(
+            writeArchive(emptyList(), rounds = listOf(round, broken), subjects = listOf("my bike", " My Bike ", "x".repeat(500))),
+        )
+
+        assertEquals(listOf(round), restored.rounds)
+        assertEquals(listOf("my bike", "x".repeat(40)), restored.subjects)
+    }
 
     // ── Round trip ───────────────────────────────────────────────────────────
 

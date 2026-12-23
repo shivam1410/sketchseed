@@ -151,7 +151,7 @@ fun DayDetailScreen(
                 ) {
                     CompletedDay(
                         record = page.record,
-                        session = sessionTitle(page.round),
+                        session = sessionTitle(page.round, page.record.random),
                         photo = page.record.photoFileName?.let(resolvePhoto),
                         earlierPhoto = page.earlier?.photoFileName?.let(resolvePhoto),
                         savingPhoto = state.savingPhoto,

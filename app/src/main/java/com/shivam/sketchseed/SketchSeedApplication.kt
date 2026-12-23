@@ -70,8 +70,8 @@ class SketchSeedApplication : Application() {
                 container.journeyRepository.records,
                 container.journeyRepository.rounds,
                 container.tutorialRepository.tutorials,
-                ::Triple,
-            )
+                container.subjectRepository.mine,
+            ) { records, rounds, tutorials, subjects -> listOf(records, rounds, tutorials, subjects) }
                 // Settings share the same store, so without this the timestamp a
                 // backup writes when it finishes would queue the next backup.
                 .distinctUntilChanged()

@@ -14,8 +14,9 @@ import com.shivam.sketchseed.data.JourneyRepository
 import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
+import com.shivam.sketchseed.data.SubjectRepository
 import com.shivam.sketchseed.domain.model.ExtraSketch
-import com.shivam.sketchseed.domain.model.Skill
+import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.tutorials.Tutorial
 import com.shivam.sketchseed.tutorials.TutorialKind
 import com.shivam.sketchseed.tutorials.TutorialRepository
@@ -74,6 +75,7 @@ class BackupRestoreTest {
             photoStore = photos,
             settingsRepository = SettingsRepository(dataStore),
             tutorialRepository = tutorials,
+            subjectRepository = SubjectRepository(dataStore),
             drive = DriveClient(),
             appVersion = "test",
         )
@@ -125,11 +127,11 @@ class BackupRestoreTest {
 
     @Test
     fun roundsSurviveAnExportAndReplaceWhateverWasThere() = runTest {
-        journey.startRound(7, Skill.SHADING, DAY_ONE)
+        journey.startRound(listOf(PlanStep("Slowly", sketches = 7)), DAY_ONE)
         val saved = journey.rounds.first()
         val archive = tempFile("rounds.zip")
         repository.exportTo(Uri.fromFile(archive))
-        journey.startRound(30, Skill.LINES, DAY_ONE.plusDays(7))
+        journey.stopRound()
 
         repository.importFrom(Uri.fromFile(archive))
 

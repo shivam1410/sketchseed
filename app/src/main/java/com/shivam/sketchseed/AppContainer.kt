@@ -8,9 +8,12 @@ import com.shivam.sketchseed.data.JourneyRepository
 import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
+import com.shivam.sketchseed.data.SubjectRepository
 import com.shivam.sketchseed.data.appDataStore
 import com.shivam.sketchseed.domain.DrawingDay
 import com.shivam.sketchseed.notify.SketchReminders
+import com.shivam.sketchseed.planner.AiKeyStore
+import com.shivam.sketchseed.planner.PlanClient
 import com.shivam.sketchseed.references.ReferenceClient
 import com.shivam.sketchseed.tutorials.StarterTutorials
 import com.shivam.sketchseed.tutorials.TutorialRepository
@@ -34,6 +37,9 @@ class AppContainer(context: Context) {
     val settingsRepository = SettingsRepository(appContext.appDataStore)
     val tutorialRepository = TutorialRepository(appContext.appDataStore)
     val starterTutorials = StarterTutorials(appContext)
+    val subjectRepository = SubjectRepository(appContext.appDataStore)
+    val aiKey = AiKeyStore(appContext.appDataStore)
+    val planClient = PlanClient(readKey = aiKey::read)
     val references = ReferenceClient()
     val photoStore = PhotoStore(appContext)
     val reminders = SketchReminders(appContext)
@@ -49,6 +55,7 @@ class AppContainer(context: Context) {
         photoStore = photoStore,
         settingsRepository = settingsRepository,
         tutorialRepository = tutorialRepository,
+        subjectRepository = subjectRepository,
         drive = DriveClient(),
         appVersion = BuildConfig.VERSION_NAME,
     )

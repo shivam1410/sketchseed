@@ -35,7 +35,7 @@ class DailyPromptTest {
         round: Round = this.round,
         records: List<DayRecord> = emptyList(),
         on: LocalDate = today,
-    ) = DailyPrompt.of(round, records, prompts, on)
+    ) = DailyPrompt.of(round, records, Subjects(prompts), on)
 
     @Test
     fun `the same day always gives the same prompt`() {

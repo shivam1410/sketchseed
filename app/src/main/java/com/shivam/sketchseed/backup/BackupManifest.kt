@@ -40,6 +40,8 @@ data class BackupContents(
     val tutorials: List<Tutorial>? = null,
     /** Null when the archive predates rounds. */
     val rounds: List<Round>? = null,
+    /** What the user would love to draw. Null when the archive predates the list. */
+    val subjects: List<String>? = null,
 )
 
 /** Why an archive could not be read. Surfaced to the user, so keep it plain. */

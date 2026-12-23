@@ -7,6 +7,7 @@ import com.shivam.sketchseed.data.JourneyRepository
 import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
 import com.shivam.sketchseed.data.SettingsRepository
+import com.shivam.sketchseed.data.SubjectRepository
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.tutorials.TutorialRepository
 import java.io.File
@@ -43,6 +44,7 @@ class BackupRepository(
     private val photoStore: PhotoStore,
     private val settingsRepository: SettingsRepository,
     private val tutorialRepository: TutorialRepository,
+    private val subjectRepository: SubjectRepository,
     private val drive: DriveClient,
     private val archive: BackupArchive = BackupArchive(),
     private val appVersion: String,
@@ -54,6 +56,7 @@ class BackupRepository(
             val records = journeyRepository.records.first()
             val rounds = journeyRepository.rounds.first()
             val tutorials = tutorialRepository.tutorials.first()
+            val subjects = subjectRepository.mine.first()
             val pack = promptRepository.pack()
             val photos = records.flatMap(::photoNamesOf).mapNotNull(photoStore::resolve)
 
@@ -66,7 +69,7 @@ class BackupRepository(
                 photoCount = photos.size,
             )
 
-            staged.outputStream().use { archive.write(it, manifest, records, photos, tutorials, rounds) }
+            staged.outputStream().use { archive.write(it, manifest, records, photos, tutorials, rounds, subjects) }
 
             rotatePrevious(token)
             val uploaded = drive.upload(token, ARCHIVE_NAME, staged)
@@ -174,6 +177,7 @@ class BackupRepository(
             val records = journeyRepository.records.first()
             val rounds = journeyRepository.rounds.first()
             val tutorials = tutorialRepository.tutorials.first()
+            val subjects = subjectRepository.mine.first()
             val pack = promptRepository.pack()
             val photos = records.flatMap(::photoNamesOf).mapNotNull(photoStore::resolve)
 
@@ -187,7 +191,7 @@ class BackupRepository(
             )
 
             val written = context.contentResolver.openOutputStream(destination)?.use { out ->
-                archive.write(out, manifest, records, photos, tutorials, rounds)
+                archive.write(out, manifest, records, photos, tutorials, rounds, subjects)
                 true
             } ?: false
 
@@ -286,6 +290,7 @@ class BackupRepository(
         // Rounds go with the sketches: one kept from this phone would describe none of these.
         journeyRepository.replaceAll(records, contents.rounds.orEmpty())
         contents.tutorials?.let { tutorialRepository.replaceAll(it) }
+        contents.subjects?.let { subjectRepository.replaceAll(it) }
 
         // Only now remove what the restored journey no longer refers to.
         photoStore.retainOnly(adopted)

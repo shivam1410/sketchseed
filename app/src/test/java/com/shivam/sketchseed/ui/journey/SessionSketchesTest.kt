@@ -26,4 +26,16 @@ class SessionSketchesTest {
         assertEquals(listOf(2, 1, null), sessions.map { it.round?.id })
         assertEquals(listOf(listOf(5, 4), listOf(3), listOf(2, 1)), sessions.map { s -> s.sketches.map { it.number } })
     }
+
+    @Test
+    fun `random sketches have a place of their own and are not a session`() {
+        val round = Round(id = 1, lengthDays = 7, startedOnEpochDay = 20_000L)
+        val records = listOf(record(1, null), record(2, 1), record(3, null).copy(random = true))
+
+        val state = JourneyUiState(sessions = records.bySession(listOf(round)))
+
+        assertEquals(listOf(3), state.sessions.single { it.random }.sketches.map { it.record.day })
+        assertEquals(3, state.sketchCount)
+        assertEquals(2, state.sessionCount)
+    }
 }

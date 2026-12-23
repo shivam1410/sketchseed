@@ -3,19 +3,22 @@ package com.shivam.sketchseed.ui.today
 import android.net.Uri
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.shivam.sketchseed.AppContainer
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.SketchSeedApplication
+import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.Prompt
-import com.shivam.sketchseed.references.ReferencePhoto
 import com.shivam.sketchseed.ui.extras.ExtraSketchEditor
-import com.shivam.sketchseed.ui.round.RoundChoice
-import com.shivam.sketchseed.ui.round.twists
+import com.shivam.sketchseed.ui.round.PlanDraft
+import com.shivam.sketchseed.ui.round.SessionPlanner
+import com.shivam.sketchseed.ui.round.exercise
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,16 +28,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Photos for [subject]. Null [photos] means the search failed. */
-data class ReferenceState(
-    val subject: String,
-    val loading: Boolean = false,
-    val photos: List<ReferencePhoto>? = null,
-)
-
 data class TodayUiState(
     val mode: TodayMode = TodayMode.Loading,
-    val references: ReferenceState? = null,
     /** What a new round starts with: the same times as the last one. */
     val reminderTimes: List<Int> = emptyList(),
     val savingPhoto: Boolean = false,
@@ -42,12 +37,14 @@ data class TodayUiState(
 )
 
 private data class Transient(
-    val references: ReferenceState? = null,
     val savingPhoto: Boolean = false,
     @param:StringRes val errorMessage: Int? = null,
 )
 
-class TodayViewModel(private val container: AppContainer) : ViewModel() {
+class TodayViewModel(
+    private val container: AppContainer,
+    saved: SavedStateHandle,
+) : ViewModel() {
 
     private val prompts = MutableStateFlow(emptyList<Prompt>())
     private val today = MutableStateFlow(container.today())
@@ -67,6 +64,8 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
         onError = ::showError,
     )
 
+    val references = ReferenceLoader(viewModelScope, container.references::search)
+
     init {
         viewModelScope.launch {
             try {
@@ -83,9 +82,10 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
         container.journeyRepository.records,
         container.journeyRepository.rounds,
         prompts,
+        container.subjectRepository.mine,
         today,
-    ) { records, rounds, prompts, now ->
-        TodayMode.of(records, rounds.lastOrNull(), prompts, now)
+    ) { records, rounds, prompts, mine, now ->
+        TodayMode.of(records, rounds.lastOrNull(), Subjects(prompts, mine), now)
     }
 
     val uiState: StateFlow<TodayUiState> = combine(
@@ -95,8 +95,6 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
     ) { mode, settings, flags ->
         TodayUiState(
             mode = mode,
-            references = flags.references
-                ?.takeIf { it.subject == (mode as? TodayMode.Draw)?.daily?.prompt?.text },
             reminderTimes = settings.remindersFor((mode as? TodayMode.Choose)?.previous),
             savingPhoto = flags.savingPhoto,
             errorMessage = flags.errorMessage,
@@ -114,21 +112,30 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
 
     // ── The round ────────────────────────────────────────────────────────────
 
-    fun startRound(choice: RoundChoice) {
-        viewModelScope.launch {
-            val now = today.value
-            val drawnToday = container.journeyRepository.records.first().any { it.completedOn == now }
-            container.journeyRepository.startRound(
-                lengthDays = choice.days,
-                skill = choice.skill,
-                // Today is already spent, so it should not come out of the new round.
-                startsOn = if (drawnToday) now.plusDays(1) else now,
-                title = choice.title,
-                reminders = choice.reminders,
-            )
-            // One suggesting a session has been answered.
-            container.reminders.clear()
-        }
+    /** Turns a goal into a plan, and changes the one that is running. */
+    val planner = SessionPlanner(container, viewModelScope, saved, onStart = ::startRound)
+
+    private suspend fun startRound(draft: PlanDraft) {
+        val now = today.value
+        val drawnToday = container.journeyRepository.records.first()
+            .any { it.completedOn == now && !it.random }
+        container.journeyRepository.startRound(
+            plan = draft.steps,
+            // Today is already spent, so it should not come out of the new round.
+            startsOn = if (drawnToday) now.plusDays(1) else now,
+            title = draft.title,
+            reminders = draft.reminders,
+            goal = draft.goal,
+            subjects = draft.subjects,
+            avoided = draft.avoid.flatMap { it.subjects }.distinct(),
+        )
+        // One suggesting a session has been answered.
+        container.reminders.clear()
+    }
+
+    fun editPlan() {
+        val draw = uiState.value.mode as? TodayMode.Draw ?: return
+        planner.edit(draw.round, done = (draw.position ?: return) - 1)
     }
 
     fun stopRound() {
@@ -137,25 +144,6 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
 
     fun shuffle() {
         viewModelScope.launch { container.journeyRepository.shuffle(today.value) }
-    }
-
-    // ── References ───────────────────────────────────────────────────────────
-
-    /** Only ever on request: most days the thing itself is within reach. */
-    fun loadReferences() {
-        val subject = (uiState.value.mode as? TodayMode.Draw)?.daily?.prompt?.text ?: return
-        viewModelScope.launch {
-            update { it.copy(references = ReferenceState(subject, loading = true)) }
-            val photos = container.references.search(subject)
-            update {
-                // A shuffle may have moved on while this was in flight.
-                if (it.references?.subject == subject) {
-                    it.copy(references = ReferenceState(subject, photos = photos))
-                } else {
-                    it
-                }
-            }
-        }
     }
 
     // ── Finishing ────────────────────────────────────────────────────────────
@@ -205,9 +193,7 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
             completedAt = container.now(),
             photoFileName = photoFileName,
             roundId = draw.round.id,
-            twist = container.appContext.resources
-                .getStringArray(draw.daily.skill.twists)
-                .let { it[draw.daily.twistSeed % it.size] },
+            twist = draw.daily.exercise(container.appContext.resources),
             redrawOf = draw.daily.redrawOf?.day,
             photoTakenAt = photoTakenAt,
         )
@@ -242,7 +228,7 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]
                         as SketchSeedApplication
-                TodayViewModel(app.container)
+                TodayViewModel(app.container, createSavedStateHandle())
             }
         }
     }

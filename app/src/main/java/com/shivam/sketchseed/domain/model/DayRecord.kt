@@ -60,6 +60,8 @@ data class DayRecord(
      * A local clock reading stored at UTC, like [completedAtEpochSecond].
      */
     val photoTakenAtEpochSecond: Long? = null,
+    /** Drawn on a whim, outside any session. It never moves one along. */
+    val random: Boolean = false,
 ) {
     val completedOn: LocalDate get() = LocalDate.ofEpochDay(completedOnEpochDay)
 

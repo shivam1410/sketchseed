@@ -1,6 +1,8 @@
 package com.shivam.sketchseed.ui.today
 
+import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.DayRecord
+import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Difficulty
 import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.domain.model.Round
@@ -26,7 +28,7 @@ class TodayModeTest {
     )
 
     private fun mode(records: List<DayRecord>, on: LocalDate, round: Round? = this.round) =
-        TodayMode.of(records, round, prompts, on)
+        TodayMode.of(records, round, Subjects(prompts), on)
 
     @Test
     fun `someone updating with old sketches picks a round and keeps the count`() {
@@ -72,7 +74,7 @@ class TodayModeTest {
 
     @Test
     fun `drawing on the last day ends the round there and then`() {
-        assertTrue(mode(listOf(record(1, round.lastDay)), round.lastDay) is TodayMode.Choose)
+        assertTrue(mode(listOf(record(1, round.lastDay!!)), round.lastDay!!) is TodayMode.Choose)
     }
 
     @Test
@@ -82,6 +84,36 @@ class TodayModeTest {
 
         assertTrue(mode(records, start, next) is TodayMode.Rest)
         assertEquals(7, (mode(records, start.plusDays(1), next) as TodayMode.Draw).daysLeft)
+    }
+
+    @Test
+    fun `a planned session waits as long as it takes`() {
+        val planned = round.copy(plan = listOf(PlanStep("Slowly", sketches = 7)))
+        val draw = mode(listOf(record(1, start)), start.plusDays(90), planned) as TodayMode.Draw
+
+        assertEquals(2, draw.position)
+        assertEquals("Slowly", draw.daily.step?.text)
+    }
+
+    @Test
+    fun `finishing the plan ends it there and then`() {
+        val finished = round.copy(
+            plan = listOf(PlanStep("Slowly", sketches = 7)),
+            finishedOnEpochDay = start.toEpochDay(),
+        )
+
+        assertTrue(mode(listOf(record(1, start)), start, finished) is TodayMode.Choose)
+    }
+
+    @Test
+    fun `a random sketch leaves today's step where it was`() {
+        val planned = round.copy(plan = listOf(PlanStep("Slowly", sketches = 7)))
+        val random = record(1, start, roundId = null).copy(random = true)
+        val before = mode(emptyList(), start, planned) as TodayMode.Draw
+        val after = mode(listOf(random), start, planned) as TodayMode.Draw
+
+        assertEquals(1, after.position)
+        assertEquals(before.daily, after.daily)
     }
 
     @Test

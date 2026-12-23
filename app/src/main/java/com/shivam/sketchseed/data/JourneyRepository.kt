@@ -6,11 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.ExtraSketch
+import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.domain.model.Round
-import com.shivam.sketchseed.domain.model.Skill
+import com.shivam.sketchseed.domain.model.sketches
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -61,7 +63,12 @@ class JourneyRepository(
      * for is derived from it once, here, and then fixed. See [DayRecord].
      *
      * A second one for the same drawing day is ignored, so a double tap cannot
-     * finish a day twice. Anything more drawn that day is an extra.
+     * finish a day twice. Anything more drawn that day is an extra, or a [random] one,
+     * of which there can be any number.
+     *
+     * The last sketch of a round's plan finishes the round in the same write.
+     *
+     * @return the number it was filed under, or null when it was ignored.
      */
     suspend fun complete(
         prompt: Prompt,
@@ -71,15 +78,34 @@ class JourneyRepository(
         twist: String? = null,
         redrawOf: Int? = null,
         photoTakenAt: Long? = null,
-    ) = mutate { current ->
-        val record = DayRecord.of(prompt, completedAt, photoFileName).copy(
-            day = (current.maxOfOrNull { it.day } ?: 0) + 1,
-            roundId = roundId,
-            twist = twist,
-            redrawOf = redrawOf,
-            photoTakenAtEpochSecond = photoTakenAt,
-        )
-        if (current.any { it.completedOn == record.completedOn }) current else current + record
+        random: Boolean = false,
+    ): Int? {
+        var filed: Int? = null
+        dataStore.edit { prefs ->
+            val current = prefs.decode(KEY_RECORDS, serializer)
+            val record = DayRecord.of(prompt, completedAt, photoFileName).copy(
+                day = (current.maxOfOrNull { it.day } ?: 0) + 1,
+                roundId = roundId,
+                twist = twist,
+                redrawOf = redrawOf,
+                photoTakenAtEpochSecond = photoTakenAt,
+                random = random,
+            )
+            val taken = !random && current.any { !it.random && it.completedOn == record.completedOn }
+            filed = record.day.takeUnless { taken }
+            if (taken) return@edit
+
+            val updated = current + record
+            prefs[KEY_RECORDS] = json.encodeToString(serializer, updated)
+
+            val rounds = prefs.decode(KEY_ROUNDS, roundSerializer).map { round ->
+                val finished = round.id == roundId && round.plan.isNotEmpty() &&
+                    round.sketchesIn(updated).size >= round.lengthDays
+                if (finished) round.copy(finishedOnEpochDay = record.completedOnEpochDay) else round
+            }
+            prefs[KEY_ROUNDS] = json.encodeToString(roundSerializer, rounds)
+        }
+        return filed
     }
 
     /**
@@ -88,17 +114,23 @@ class JourneyRepository(
      * Does nothing while one is running, so a double tap cannot begin two.
      */
     suspend fun startRound(
-        lengthDays: Int,
-        skill: Skill,
+        plan: List<PlanStep>,
         startsOn: LocalDate,
         title: String = "",
         reminders: List<Int>? = null,
+        goal: String = "",
+        subjects: List<String> = emptyList(),
+        avoided: List<String> = emptyList(),
     ) = mutateRounds { current ->
-        if (current.lastOrNull()?.isActive(startsOn) == true) return@mutateRounds current
+        val running = current.lastOrNull()?.isActive(startsOn) == true
+        if (running || plan.isEmpty()) return@mutateRounds current
         current + Round(
             id = (current.maxOfOrNull { it.id } ?: 0) + 1,
-            lengthDays = lengthDays.coerceIn(1, Round.MAX_DAYS),
-            skill = skill,
+            lengthDays = plan.sketches,
+            plan = plan,
+            goal = goal.trim().take(Round.MAX_GOAL),
+            subjects = Subjects.tidied(subjects),
+            avoided = avoided,
             startedOnEpochDay = startsOn.toEpochDay(),
             title = title.trim().take(Round.MAX_TITLE),
             reminders = reminders?.let(Round::tidyReminders),
@@ -110,6 +142,27 @@ class JourneyRepository(
 
     suspend fun renameRound(id: Int, title: String) = mutateRounds { rounds ->
         rounds.map { if (it.id == id) it.copy(title = title.trim().take(Round.MAX_TITLE)) else it }
+    }
+
+    /**
+     * Changes what is still to come in round [id]. Sketches already drawn keep the
+     * exercise they were drawn with, which each of them holds for itself.
+     */
+    suspend fun changePlan(
+        id: Int,
+        plan: List<PlanStep>,
+        subjects: List<String>,
+        avoided: List<String>,
+    ) = mutateRounds { rounds ->
+        rounds.map { round ->
+            // Finished behind the editor's back, or a plan of another length: leave it be.
+            val fits = round.id == id && round.finishedOnEpochDay == null && plan.sketches == round.lengthDays
+            if (fits) {
+                round.copy(plan = plan, subjects = Subjects.tidied(subjects), avoided = avoided.distinct())
+            } else {
+                round
+            }
+        }
     }
 
     suspend fun stopRound() = mutateLatestRound { it.copy(stopped = true) }

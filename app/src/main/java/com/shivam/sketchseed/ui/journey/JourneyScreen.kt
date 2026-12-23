@@ -115,7 +115,7 @@ fun JourneyScreen(
                     )
                     StatPill(
                         label = stringResource(R.string.journey_stat_rounds),
-                        value = state.sessions.size.toString(),
+                        value = state.sessionCount.toString(),
                     )
                 }
             }
@@ -132,7 +132,7 @@ fun JourneyScreen(
             }
 
             state.sessions.forEach { session ->
-                item(key = "session-${session.round?.id}", span = { GridItemSpan(maxLineSpan) }) {
+                item(key = "session-${session.round?.id}-${session.random}", span = { GridItemSpan(maxLineSpan) }) {
                     SessionHeader(session, onRename = { renaming = session.round })
                 }
                 items(session.sketches, key = { it.record.day }) { sketch ->
@@ -170,7 +170,7 @@ private fun SessionHeader(session: SessionSketches, onRename: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(sessionTitle(session.round), style = MaterialTheme.typography.titleMedium)
+            Text(sessionTitle(session.round, session.random), style = MaterialTheme.typography.titleMedium)
             Text(
                 text = stringResource(
                     R.string.session_summary,

@@ -1,15 +1,15 @@
 # Sketch Seed
 
-A small drawing habit app for Android. Pick a session of 7, 21 or 30 days, get one thing
-to draw each day, photograph it, done.
+A small drawing habit app for Android. Pick something to get better at, get one thing to
+draw at a time, photograph it, done.
 
 The app never asks *"what do you want to draw today?"* — deciding is the part that
 kills the habit. It says *"here's today's sketch"* and gets out of the way.
 
 <p align="center">
-  <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the sketch number, one prompt, an exercise to draw it with, and a two-minute timer">
+  <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the session, which sketch this is, one subject, the step to practise, and a two-minute timer">
   <img src="docs/screenshots/02-journey.png" width="30%" alt="Journey: how many sketches and sessions so far, over everything drawn, grouped by session">
-  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a session: a title, how long, reminder times, and a Start button">
+  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a session: what to get better at, how many sketches, things you would love to draw, and reminder times">
 </p>
 <p align="center">
   <em>Today · Journey · Choosing a session</em>
@@ -21,12 +21,16 @@ It used to be a hundred days in a fixed order, with a streak. That design has a 
 a week and the app greets you with a number of days to catch up on, which is a good reason
 not to open it. So the hundred days, the streak, the padlocks and the catch-up list are gone.
 
-**A session is a short promise.** 7, 21, 30 or any number of days up to a year. It runs on the
-calendar and ends when it ends, drawn or not. Give it a title or leave it as *Session 3*. Then the app shows what you made and offers
-another.
+**A session is a goal and a few small steps.** Say what you want to get better at, and for how
+many sketches: 7, 21, 30 or any number up to a year's worth. You see the whole plan before you
+start, and can change any step then or later. One session runs at a time.
 
-**A missed day just passes.** Nothing piles up and nothing mentions it. After three days
-away it says *welcome back* and gives you the next prompt.
+**It counts sketches, not days.** A day off changes nothing: the next sketch is still the next
+step. Nothing piles up and nothing mentions it. After three days away it says *welcome back*
+and gives you the next one. Sessions begun before 2.4 keep to the calendar until they end.
+
+**Or draw something for no reason.** The dice at the top gives you one random subject. Nothing
+is saved unless you add a photo, and your session stays on the step it was on.
 
 **The only number goes up.** *Sketch 21* is your twenty-first sketch, whenever you drew it.
 Sketches from before sessions existed are kept and counted, under *100 days of sketching*.
@@ -34,21 +38,31 @@ Sketches from before sessions existed are kept and counted, under *100 days of s
 **Two minutes counts.** There is a two-minute timer if starting is the hard part. It is a
 way in, not a rule: ignoring it changes nothing.
 
-### Today's prompt
+### The plan
 
-The subject is random, from the hundred in the pack, skipping what you have already drawn.
+Seven sketches are three steps of two, each on a new subject, and then the first subject again,
+shown side by side with your first try. Longer sessions are made of weeks like that, each with a
+theme of its own. The ready-made goals live in `app/src/main/assets/plans.json`.
+
+*See how*, beside a step, looks up what it means for someone who has never done it.
+
+**Or have Claude write it.** Paste your own Anthropic API key in Settings and describe a goal
+in your own words. Claude suggests the steps, picks up things you say you would love to draw,
+and leaves out what you say you don't. You check it, change it, and only then start. It is asked
+once, not every day, and everything else works without it. See [Planning with Claude](#planning-with-claude).
+
+### Today's subject
+
+The plan says how to draw; the app picks what. It chooses between things around you (*a shoe by
+your door*), your own list, which comes up more often than its size, and the hundred objects in
+the pack. It leaves out what you drew lately, what doesn't suit the step (no leaves when you are
+practising shadows), and anything rated hard until you have 30 sketches.
+
 If it bores you, shuffle: three times a day, which is enough to dodge a dull one and too few
-to spend the evening choosing. Subjects rated hard wait until you have 30 sketches.
+to spend the evening choosing.
 
-Each comes with one small exercise, such as *don't lift the pencil* or *only the shadows*.
-A session can practise lines, shapes, proportion or shading, or mix them. The object changes
-every day and the skill repeats, which is what makes it practice rather than a list.
-
-The prompt is worked out from the session, the date and the shuffles used, never stored. The
+The subject is worked out from the session, the date and the shuffles used, never stored. The
 reminder and the screen arrive at the same answer without either writing anything down.
-
-**Every tenth sketch is an old one again.** The app brings back the earliest sketch that has
-a photo, and shows the two side by side once you have photographed the new one.
 
 ### The day starts at 6am, not midnight
 
@@ -61,14 +75,15 @@ decided once, when it's written, and never re-derived.
 
 ## What's in it
 
-- **Today** — the prompt, its exercise, the timer, reference photos, and *photograph it and
-  finish*. When no session is running, this is where you pick one.
+- **Today** — the subject, the step, the timer, reference photos, and *photograph it and
+  finish*. When no session is running, this is where you plan one.
+- **Random sketch** — one subject outside any session, and your list of things to draw.
 - **Journey** — everything you have drawn, newest first, under the session it was drawn in.
-  A session can be renamed here.
+  A session can be renamed here. Random sketches have a group of their own.
 - **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
   if the photo says so, and anything extra from that day. Swipe sideways for the one before or after.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.
-- **Settings** — Drive backup, export and import, the update check, and delete.
+- **Settings** — Drive backup, your Claude key, export and import, the update check, and delete.
 
 ## Reference photos
 
@@ -79,6 +94,19 @@ with the title, author and licence under each. *Hide and draw from memory* puts 
 It searches for photographs rather than drawings: the practice is in looking at the thing and
 not in copying someone else's lines. Only the subject is sent, with no key and no account.
 Pinterest and Google Images are one tap away, right beside it.
+
+For an open subject such as *something with a lid*, tap what you found first: a jar, a teapot.
+
+## Planning with Claude
+
+Optional, and off until you add a key. Each plan or change is one request to Anthropic, paid for
+by your account. It carries your goal, the plan so far, what you ask to change and the names of
+the bundled subjects. No sketches, no history. It goes out only when you tap the button.
+
+The key is encrypted with a key held by the Android Keystore, is never logged, and is not part of
+any backup, so a new phone needs it again. The model is Claude Opus 5.6, which needs an account
+with standard 30-day data retention. If its safety check turns a goal down, Anthropic may have
+another Claude model answer instead.
 
 ## Saving tutorials from YouTube
 
@@ -133,7 +161,7 @@ everything past it, it resets whenever the signing key changes, and the user can
 neither trigger it nor see whether it worked.
 
 Backed up: every sketch with its photo, prompt, exercise and date, the extras, your sessions,
-and your saved tutorials. Automatic backups start once you have drawn something. Older
+your saved tutorials and your list of things to draw. Your Claude key is not in it. Automatic backups start once you have drawn something. Older
 backups still restore; one from before tutorials existed leaves those on this phone alone.
 
 Two things make it recoverable rather than merely present:
@@ -272,7 +300,8 @@ Single-module Kotlin app.
 - Coil 3 for image loading
 - No authentication, no backend, no analytics. The only servers the app ever talks to
   are your own Google Drive, GitHub's public releases feed when Settings is open,
-  YouTube for the titles and pictures of tutorials, and Openverse when you ask for photos.
+  YouTube for the titles and pictures of tutorials, Openverse when you ask for photos, and
+  Anthropic if you add a key and ask for a plan.
 
 | | |
 |---|---|
@@ -283,10 +312,11 @@ Single-module Kotlin app.
 ### Layout
 
 ```
-domain/     pure Kotlin — sessions, the day's prompt, models (unit tested)
+domain/     pure Kotlin — sessions, plans, the day's subject, models (unit tested)
 data/       DataStore repositories, prompt pack loading, photo storage
 backup/     Drive client, archive format, restore
 notify/     the daily reminders and their timing
+planner/    plans from Claude, and the key they need
 references/ Openverse search and photo credits
 tutorials/  YouTube links, their titles, and the bundled ones
 update/     release check, version comparison, APK verification (unit tested)
@@ -341,9 +371,11 @@ accept a debug-signed APK, so that step is required before publishing.
 
 ## The prompts
 
-A hundred short subjects, from `Apple` to `Self Portrait`, in
-`app/src/main/assets/prompts.json`. Short because each doubles as the search term for photos.
-The order in the file does not matter; the difficulty does, since hard ones are held back.
+A hundred short subjects, from `Apple` to `Self Portrait`, and forty things to find around you,
+in `app/src/main/assets/prompts.json`. `search` is what to look up when the text itself would
+find nothing useful, `flat` keeps a subject away from steps about form and light, and `examples`
+are what an open one might turn out to be. Hard ones are held back.
 
 Editing them will not rewrite your history: each finished sketch keeps the prompt and the
-exercise it was drawn from. The exercises are the `twists_…` arrays in `strings.xml`.
+exercise it was drawn from. The `twists_…` arrays in `strings.xml` are the
+exercises of sessions begun before plans.

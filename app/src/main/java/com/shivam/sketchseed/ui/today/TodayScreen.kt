@@ -15,8 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.AlertDialog
@@ -24,22 +24,21 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +47,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -61,6 +61,7 @@ import com.shivam.sketchseed.ui.components.ThenAndNow
 import com.shivam.sketchseed.ui.extras.ExtraComposer
 import com.shivam.sketchseed.ui.extras.ExtraSketchesSection
 import com.shivam.sketchseed.ui.round.ChooseRoundBlock
+import com.shivam.sketchseed.ui.round.PlanBlock
 import com.shivam.sketchseed.ui.search.ReferenceSearch
 import java.io.File
 import kotlinx.coroutines.launch
@@ -72,10 +73,16 @@ fun TodayScreen(
     onOpenTutorials: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDay: (Int) -> Unit,
+    onOpenRandom: () -> Unit,
     resolvePhoto: (String) -> File?,
     viewModel: TodayViewModel = viewModel(factory = TodayViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val planner by viewModel.planner.state.collectAsStateWithLifecycle()
+    val references by viewModel.references.state.collectAsStateWithLifecycle()
+    val pageScroll = rememberScrollState()
+    val planScroll = key(planner.draft != null) { rememberScrollState() }
+    val forms = rememberSaveableStateHolder()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -94,7 +101,6 @@ fun TodayScreen(
         }
     }
 
-    var searchFor by remember { mutableStateOf<String?>(null) }
     var stopping by remember { mutableStateOf(false) }
     val noBrowserMessage = stringResource(R.string.no_browser_found)
     val captureFailedMessage = stringResource(R.string.capture_failed)
@@ -123,8 +129,20 @@ fun TodayScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
+                title = {
+                    Text(
+                        stringResource(R.string.app_name),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 actions = {
+                    IconButton(onClick = onOpenRandom) {
+                        Icon(
+                            Icons.Outlined.Casino,
+                            contentDescription = stringResource(R.string.random_title),
+                        )
+                    }
                     IconButton(onClick = onOpenJourney) {
                         Icon(
                             Icons.Outlined.GridView,
@@ -151,36 +169,51 @@ fun TodayScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                // A plan opens at its top, and closing it finds the page where it was left.
+                .verticalScroll(if (planner.draft != null) planScroll else pageScroll)
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val draft = planner.draft
+            if (draft != null) {
+                PlanBlock(draft, planner, viewModel.planner)
+                return@Column
+            }
+
             when (val mode = state.mode) {
                 TodayMode.Loading -> LoadingBlock()
 
-                is TodayMode.Choose -> ChooseRoundBlock(
-                    mode = mode,
-                    initialReminders = state.reminderTimes,
-                    resolvePhoto = resolvePhoto,
-                    onOpenSketch = onOpenDay,
-                    onStart = viewModel::startRound,
-                )
+                // Kept, so coming back from a plan finds the form as it was left.
+                is TodayMode.Choose -> forms.SaveableStateProvider("choose") {
+                    ChooseRoundBlock(
+                        mode = mode,
+                        planner = planner,
+                        initialReminders = state.reminderTimes,
+                        resolvePhoto = resolvePhoto,
+                        onOpenSketch = onOpenDay,
+                        onPlan = viewModel.planner::plan,
+                        onStopPlanning = viewModel.planner::stopAsking,
+                        onOpenSettings = onOpenSettings,
+                        onOpenRandom = onOpenRandom,
+                    )
+                }
 
                 is TodayMode.Draw -> DrawBlock(
                     mode = mode,
                     savingPhoto = state.savingPhoto,
                     references = {
                         ReferencesSection(
-                            subject = mode.daily.prompt.text,
-                            state = state.references,
-                            onLoad = viewModel::loadReferences,
-                            onSearchWeb = { searchFor = mode.daily.prompt.text },
+                            prompt = mode.daily.prompt,
+                            state = references,
+                            onLoad = viewModel.references::load,
                             onOpenPage = openLink,
                         )
                     },
                     onShuffle = viewModel::shuffle,
                     onMarkDone = viewModel::markDone,
                     onAddPhoto = addPhoto,
+                    onSeeHow = { openLink(ReferenceSearch.googleImages(it).toString()) },
+                    onOpenPlan = viewModel::editPlan,
                     onStopRound = { stopping = true },
                 )
 
@@ -240,46 +273,6 @@ fun TodayScreen(
         )
     }
 
-    searchFor?.let { promptText ->
-        val query = stringResource(R.string.search_query_suffix, promptText)
-        ModalBottomSheet(
-            onDismissRequest = { searchFor = null },
-            sheetState = rememberModalBottomSheetState(),
-        ) {
-            fun openAndClose(open: () -> Boolean) {
-                val opened = open()
-                searchFor = null
-                if (!opened) {
-                    scope.launch { snackbarHostState.showSnackbar(noBrowserMessage) }
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.search_sheet_title, promptText),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.search_pinterest)) },
-                leadingContent = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                modifier = Modifier.clickable {
-                    openAndClose {
-                        ReferenceSearch.open(context, ReferenceSearch.pinterest(query))
-                    }
-                },
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.search_google_images)) },
-                leadingContent = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                modifier = Modifier.clickable {
-                    openAndClose {
-                        ReferenceSearch.open(context, ReferenceSearch.googleImages(query))
-                    }
-                },
-            )
-            Spacer(Modifier.height(24.dp))
-        }
-    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package com.shivam.sketchseed.domain
 
+import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Round
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -31,5 +32,15 @@ class RoundTest {
     @Test
     fun `stopping ends it at once`() {
         assertFalse(round.copy(stopped = true).isActive(start))
+    }
+
+    @Test
+    fun `one with a plan runs until its last sketch, not a date`() {
+        val planned = round.copy(plan = listOf(PlanStep("Slowly", sketches = 7)))
+
+        assertTrue(planned.isValid)
+        assertTrue(planned.isActive(start.plusDays(300)))
+        assertFalse(planned.copy(finishedOnEpochDay = start.toEpochDay()).isActive(start))
+        assertFalse(planned.copy(lengthDays = 9).isValid)
     }
 }
