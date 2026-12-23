@@ -16,7 +16,10 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Edit
@@ -54,6 +57,7 @@ import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.ui.components.StatPill
+import com.shivam.sketchseed.ui.round.PlanBlock
 import com.shivam.sketchseed.ui.round.sessionTitle
 import java.io.File
 import java.time.format.DateTimeFormatter
@@ -76,14 +80,18 @@ fun JourneyScreen(
     viewModel: JourneyViewModel = viewModel(factory = JourneyViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val planner by viewModel.planner.state.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<Round?>(null) }
+    // Held here, so closing a plan finds the page where it was left.
+    val grid = rememberLazyGridState()
+    val plan = planner.draft
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.journey_title)) },
+                title = { Text(stringResource(if (plan != null) R.string.plan_title else R.string.journey_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = if (plan != null) viewModel.planner::discard else onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back),
@@ -93,7 +101,21 @@ fun JourneyScreen(
             )
         },
     ) { padding ->
+        if (plan != null) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 24.dp, end = 24.dp, bottom = 40.dp),
+            ) {
+                PlanBlock(plan, planner, viewModel.planner, onEndSession = viewModel::stopRound)
+            }
+            return@Scaffold
+        }
+
         LazyVerticalGrid(
+            state = grid,
             columns = GridCells.Adaptive(minSize = 96.dp),
             modifier = Modifier
                 .fillMaxSize()
@@ -133,7 +155,10 @@ fun JourneyScreen(
 
             state.sessions.forEach { session ->
                 item(key = "session-${session.round?.id}-${session.random}", span = { GridItemSpan(maxLineSpan) }) {
-                    SessionHeader(session, onRename = { renaming = session.round })
+                    SessionHeader(
+                        session = session,
+                        onEdit = { if (session.active) viewModel.editPlan(session) else renaming = session.round },
+                    )
                 }
                 items(session.sketches, key = { it.record.day }) { sketch ->
                     SketchTile(
@@ -158,12 +183,16 @@ fun JourneyScreen(
     }
 }
 
-/** Which session these were drawn in, and when. Only the one from before sessions has a fixed name. */
+/**
+ * Which session these were drawn in, and when.
+ *
+ * The pencil opens the whole plan of the running one. A past one can only be renamed.
+ */
 @Composable
-private fun SessionHeader(session: SessionSketches, onRename: () -> Unit) {
+private fun SessionHeader(session: SessionSketches, onEdit: () -> Unit) {
     val dates = session.sketches.map { it.record.completedOn }
-    val first = dates.min().format(DATE)
-    val last = dates.max().format(DATE)
+    val first = dates.minOrNull()?.format(DATE)
+    val last = dates.maxOrNull()?.format(DATE)
 
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -172,24 +201,30 @@ private fun SessionHeader(session: SessionSketches, onRename: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(sessionTitle(session.round, session.random), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(
-                    R.string.session_summary,
-                    if (first == last) first else "$first – $last",
-                    pluralStringResource(
-                        R.plurals.session_sketches,
-                        session.sketches.size,
-                        session.sketches.size,
-                    ),
-                ),
+                text = if (first == null) {
+                    stringResource(R.string.session_no_sketches)
+                } else {
+                    stringResource(
+                        R.string.session_summary,
+                        if (first == last) first else "$first – $last",
+                        pluralStringResource(
+                            R.plurals.session_sketches,
+                            session.sketches.size,
+                            session.sketches.size,
+                        ),
+                    )
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (session.round != null) {
-            IconButton(onClick = onRename) {
+            IconButton(onClick = onEdit) {
                 Icon(
                     Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.session_rename),
+                    contentDescription = stringResource(
+                        if (session.active) R.string.plan_open else R.string.session_rename,
+                    ),
                     modifier = Modifier.size(18.dp),
                 )
             }

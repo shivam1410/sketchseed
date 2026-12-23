@@ -26,7 +26,7 @@ class SketchPagesTest {
 
     @Test
     fun `swiping follows the order Journey shows, across sessions`() {
-        val shown = records.bySession(rounds).flatMap { it.sketches }.map { it.number }
+        val shown = records.bySession(rounds, today).flatMap { it.sketches }.map { it.number }
 
         assertEquals(listOf(4, 3, 2, 1), records.pages(rounds, today).map { it.number })
         assertEquals(shown, records.pages(rounds, today).map { it.number })

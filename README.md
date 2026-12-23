@@ -28,7 +28,7 @@ plan before you start, and can change any of it then or later. One session runs 
 **It counts sketches, not days.** A day off changes nothing: the next sketch is still the next
 step. Nothing piles up and nothing mentions it. Sessions begun before 2.4 keep to the calendar until they end.
 
-**Or draw something for no reason.** The dice at the top gives you one random subject. Nothing
+**Or draw something for no reason.** The shuffle arrows at the top give you one random subject. Nothing
 is saved unless you add a photo, and your session stays on the step it was on.
 
 **The only number goes up.** *Sketch 21* is your twenty-first sketch, whenever you drew it.
@@ -71,11 +71,11 @@ decided once, when it's written, and never re-derived.
 
 ## What's in it
 
-- **Today** — the subject, the step, reference photos, and *Click and finish*. The pencil at the top
-  opens the plan, to change what is left or end the session early. When no session is running, this is where you plan one.
+- **Today** — the subject, the step, reference photos, and *Click and finish*. When no session is running, this is where you plan one.
 - **Random sketch** — one subject outside any session, and your list of things to draw.
 - **Journey** — everything you have drawn, newest first, under the session it was drawn in.
-  A session can be renamed here. Random sketches have a group of their own.
+  The pencil beside the running session opens its plan, to rename it, change what is left or end it
+  early. Past sessions can be renamed. Random sketches have a group of their own.
 - **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
   if the photo says so, and anything extra from that day. Swipe sideways for the one before or after.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.

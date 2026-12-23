@@ -52,30 +52,42 @@ import com.shivam.sketchseed.ui.components.SectionHeader
 /** Plans up to this long are shown whole; longer ones a theme at a time. */
 private const val SHORT_PLAN = 10
 
-/** A plan to look over: everything in it can be changed, and nothing needs to be. */
+/**
+ * A plan to look over: everything in it can be changed, and nothing needs to be.
+ *
+ * [onEndSession] is for one that is running, and is called once that is confirmed.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlanBlock(
     draft: PlanDraft,
     state: PlannerState,
     planner: SessionPlanner,
-    onEndSession: () -> Unit,
+    onEndSession: () -> Unit = {},
 ) {
     BackHandler(onBack = planner::discard)
-
-    // Sessions begun before 2.4 have no plan, but can still be ended.
-    if (draft.round?.plan?.isEmpty() == true) {
-        Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.plan_none), style = MaterialTheme.typography.bodyLarge)
-        EndSession(onEndSession)
-        return
-    }
 
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var asking by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = draft.title,
+            onValueChange = planner::setTitle,
+            label = { Text(stringResource(R.string.round_title_header)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(24.dp))
+
+        // Sessions begun before 2.4 have no plan, but can still be named and ended.
+        if (draft.round?.plan?.isEmpty() == true) {
+            Text(stringResource(R.string.plan_none), style = MaterialTheme.typography.bodyLarge)
+            Decide(draft.round, enabled = true, planner::accept, onEndSession)
+            return@Column
+        }
+
         if (draft.round != null) {
             Text(
                 text = stringResource(R.string.plan_ahead_title),
@@ -88,17 +100,6 @@ fun PlanBlock(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
-
-        if (draft.round == null) {
-            OutlinedTextField(
-                value = draft.title,
-                onValueChange = planner::setTitle,
-                label = { Text(stringResource(R.string.round_title_header)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(16.dp))
-        }
 
         // An answer on its way will replace the steps, so an edit now would be lost.
         Steps(draft, enabled = !state.working, onEdit = { editing = it })
@@ -138,15 +139,7 @@ fun PlanBlock(
             )
         }
 
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = planner::accept,
-            enabled = !state.working,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (draft.round == null) R.string.round_start_action else R.string.plan_save))
-        }
-        if (draft.round != null) EndSession(onEndSession)
+        Decide(draft.round, enabled = !state.working, planner::accept, onEndSession)
     }
 
     editing?.let { index ->
@@ -180,15 +173,46 @@ fun PlanBlock(
     }
 }
 
+/** Starts a new session, or saves or ends the running [round]. */
 @Composable
-private fun EndSession(onClick: () -> Unit) {
+private fun Decide(round: Round?, enabled: Boolean, onAccept: () -> Unit, onEndSession: () -> Unit) {
+    Spacer(Modifier.height(24.dp))
+    Button(onClick = onAccept, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (round == null) R.string.round_start_action else R.string.plan_save))
+    }
+    if (round != null) EndSession(onEndSession)
+}
+
+@Composable
+private fun EndSession(onConfirm: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+
     Spacer(Modifier.height(12.dp))
     TextButton(
-        onClick = onClick,
+        onClick = { asking = true },
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.round_stop))
+    }
+
+    if (asking) {
+        AlertDialog(
+            onDismissRequest = { asking = false },
+            title = { Text(stringResource(R.string.round_stop_title)) },
+            text = { Text(stringResource(R.string.round_stop_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        asking = false
+                        onConfirm()
+                    },
+                ) { Text(stringResource(R.string.round_stop_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
 

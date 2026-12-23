@@ -85,7 +85,7 @@ class SessionPlanner(
     private val container: AppContainer,
     private val scope: CoroutineScope,
     private val saved: SavedStateHandle,
-    private val onStart: suspend (PlanDraft) -> Unit,
+    private val onStart: suspend (PlanDraft) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(PlannerState(draft = restored()))
     val state: StateFlow<PlannerState> = _state.asStateFlow()
@@ -226,6 +226,7 @@ class SessionPlanner(
                 // From the stored round, in case today's sketch was finished meanwhile.
                 val drawn = draft.round.sketchesIn(container.journeyRepository.records.first()).size
                 val extra = drawn - draft.done
+                container.journeyRepository.renameRound(draft.round.id, draft.title)
                 container.journeyRepository.changePlan(
                     draft.round.id,
                     draft.round.plan.firstSketches(drawn) + draft.steps.afterSketches(extra),

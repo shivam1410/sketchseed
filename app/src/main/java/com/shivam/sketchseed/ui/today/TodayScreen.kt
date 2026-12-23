@@ -17,12 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Casino
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.VideoLibrary
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,22 +29,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,7 +102,6 @@ fun TodayScreen(
 
     // The plan is a page of its own, with a way back in place of the shortcuts.
     val planning = planner.draft != null
-    var stopping by remember { mutableStateOf(false) }
     val noBrowserMessage = stringResource(R.string.no_browser_found)
     val captureFailedMessage = stringResource(R.string.capture_failed)
     val captureFailed: () -> Unit = {
@@ -140,7 +134,7 @@ fun TodayScreen(
                         stringResource(if (planning) R.string.plan_title else R.string.app_name),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        // Five shortcuts leave little room for it on a narrow phone.
+                        // Four shortcuts leave little room for it on a narrow phone.
                         autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp),
                     )
                 },
@@ -156,23 +150,15 @@ fun TodayScreen(
                 },
                 actions = {
                     if (planning) return@TopAppBar
-                    if (state.mode is TodayMode.Running) {
-                        IconButton(onClick = viewModel::editPlan) {
-                            Icon(
-                                Icons.Outlined.Edit,
-                                contentDescription = stringResource(R.string.plan_open),
-                            )
-                        }
-                    }
                     IconButton(onClick = onOpenRandom) {
                         Icon(
-                            Icons.Outlined.Casino,
+                            Icons.Outlined.Shuffle,
                             contentDescription = stringResource(R.string.random_title),
                         )
                     }
                     IconButton(onClick = onOpenJourney) {
                         Icon(
-                            Icons.Outlined.GridView,
+                            painterResource(R.drawable.ic_seedling),
                             contentDescription = stringResource(R.string.journey_title),
                         )
                     }
@@ -203,7 +189,7 @@ fun TodayScreen(
         ) {
             val draft = planner.draft
             if (draft != null) {
-                PlanBlock(draft, planner, viewModel.planner, onEndSession = { stopping = true })
+                PlanBlock(draft, planner, viewModel.planner)
                 return@Column
             }
 
@@ -277,26 +263,6 @@ fun TodayScreen(
             onCancel = viewModel.extras::cancel,
         )
     }
-
-    if (stopping) {
-        AlertDialog(
-            onDismissRequest = { stopping = false },
-            title = { Text(stringResource(R.string.round_stop_title)) },
-            text = { Text(stringResource(R.string.round_stop_body)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        stopping = false
-                        viewModel.stopRound()
-                    },
-                ) { Text(stringResource(R.string.round_stop_action)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { stopping = false }) { Text(stringResource(R.string.cancel)) }
-            },
-        )
-    }
-
 }
 
 @Composable

@@ -112,7 +112,7 @@ class TodayViewModel(
 
     // ── The round ────────────────────────────────────────────────────────────
 
-    /** Turns a goal into a plan, and changes the one that is running. */
+    /** Turns a goal into a plan. A running one is changed from Journey. */
     val planner = SessionPlanner(container, viewModelScope, saved, onStart = ::startRound)
 
     private suspend fun startRound(draft: PlanDraft) {
@@ -131,19 +131,6 @@ class TodayViewModel(
         )
         // One suggesting a session has been answered.
         container.reminders.clear()
-    }
-
-    fun editPlan() {
-        val running = uiState.value.mode as? TodayMode.Running ?: return
-        planner.edit(running.round, running.drawn)
-    }
-
-    fun stopRound() {
-        viewModelScope.launch {
-            container.journeyRepository.stopRound()
-            // Its plan is what was on screen.
-            planner.discard()
-        }
     }
 
     fun shuffle() {

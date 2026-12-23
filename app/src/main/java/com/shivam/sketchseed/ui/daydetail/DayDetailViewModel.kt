@@ -44,7 +44,7 @@ private const val ADD_EXTRA_DAYS = 2L
 
 /** In the order Journey lays them out, so swiping goes where the grid says it will. */
 fun List<DayRecord>.pages(rounds: List<Round>, today: LocalDate): List<SketchPage> =
-    bySession(rounds).flatMap { session ->
+    bySession(rounds, today).flatMap { session ->
         session.sketches.map { sketch ->
             SketchPage(
                 number = sketch.number,

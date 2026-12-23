@@ -280,6 +280,7 @@
         <item quantity="one">%1$d sketch</item>
         <item quantity="other">%1$d sketches</item>
     </plurals>
+    <string name="session_no_sketches">No sketches yet</string>
     <string name="session_rename">Rename session</string>
     <string name="session_rename_save">Save</string>
     <string name="photo_taken">Photo taken %1$s</string>

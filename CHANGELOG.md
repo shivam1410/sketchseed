@@ -3,6 +3,17 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.9.0] - 2026-12-23
+
+### Added
+- A running session can be renamed on its plan page.
+- The running session is at the top of Journey from the start, before its first sketch.
+
+### Changed
+- The plan opens from the pencil beside the running session in Journey, not from the home screen.
+  Ending a session early moves with it.
+- New icons on the home screen: shuffle arrows for a random sketch and a seedling for Journey.
+
 ## [2.8.0] - 2026-12-23
 
 ### Added
@@ -146,6 +157,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.9.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.0
 [2.8.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.8.0
 [2.7.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.7.0
 [2.6.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.6.1
