@@ -34,8 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
-import com.shivam.sketchseed.domain.Goal
-import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.ui.components.ReminderTimes
@@ -47,10 +45,7 @@ import java.io.File
 /** What someone would like from their next round. */
 data class RoundChoice(
     val goal: String,
-    /** The ready-made one, or null when [goal] is in their own words. */
-    val ready: Goal?,
     val sketches: Int,
-    val subjects: List<String>,
     val reminders: List<Int>,
 )
 
@@ -179,34 +174,16 @@ private fun RoundForm(
     onOpenSettings: () -> Unit,
     onOpenRandom: () -> Unit,
 ) {
-    // Which ready-made goal, or null for one in their own words.
-    var picked by rememberSaveable { mutableStateOf<Int?>(0) }
     var goal by rememberSaveable { mutableStateOf("") }
     var sketches by rememberSaveable { mutableStateOf<Int?>(LENGTHS.first()) }
     var custom by rememberSaveable { mutableStateOf("") }
-    var wanted by rememberSaveable { mutableStateOf("") }
     var reminders by rememberSaveable { mutableStateOf(initialReminders) }
 
     val length = sketches ?: custom.toIntOrNull()?.takeIf { it in 1..Round.MAX_DAYS }
-    val ready = picked?.let(planner.goals::getOrNull)
 
     Column(Modifier.fillMaxWidth()) {
         SectionHeader(stringResource(R.string.goal_header))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            planner.goals.forEachIndexed { index, option ->
-                FilterChip(
-                    selected = picked == index,
-                    onClick = { picked = index },
-                    label = { Text(option.title) },
-                )
-            }
-            FilterChip(
-                selected = picked == null,
-                onClick = { picked = null },
-                label = { Text(stringResource(R.string.goal_own)) },
-            )
-        }
-        if (picked == null) OwnGoal(goal, { goal = it }, planner.hasKey, onOpenSettings)
+        GoalBox(goal, { goal = it }, planner.hasKey, onOpenSettings)
 
         Spacer(Modifier.height(20.dp))
         SectionHeader(stringResource(R.string.round_days_header))
@@ -235,15 +212,6 @@ private fun RoundForm(
         }
 
         Spacer(Modifier.height(20.dp))
-        SectionHeader(stringResource(R.string.goal_subjects_header))
-        OutlinedTextField(
-            value = wanted,
-            onValueChange = { wanted = it.take(Round.MAX_GOAL) },
-            placeholder = { Text(stringResource(R.string.subjects_hint)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Spacer(Modifier.height(20.dp))
         SectionHeader(stringResource(R.string.settings_reminders_header))
         ReminderTimes(times = reminders, onChange = { reminders = it })
 
@@ -255,13 +223,13 @@ private fun RoundForm(
             Button(
                 onClick = {
                     length?.let {
-                        onPlan(RoundChoice(ready?.title ?: goal.trim(), ready, it, Subjects.parse(wanted), reminders))
+                        onPlan(RoundChoice(goal.trim(), it, reminders))
                     }
                 },
-                enabled = length != null && (ready != null || planner.hasKey && goal.isNotBlank()),
+                enabled = length != null && planner.hasKey && goal.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(stringResource(if (picked == null) R.string.plan_write else R.string.plan_see))
+                Text(stringResource(R.string.plan_write))
             }
         }
 
@@ -272,18 +240,9 @@ private fun RoundForm(
     }
 }
 
-/** A goal in the user's own words, which takes an AI to plan. */
+/** What they want out of the session, in their own words. AI does the rest. */
 @Composable
-private fun OwnGoal(goal: String, onChange: (String) -> Unit, hasKey: Boolean, onOpenSettings: () -> Unit) {
-    if (!hasKey) {
-        Text(
-            text = stringResource(R.string.goal_needs_key),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings_open)) }
-        return
-    }
+private fun GoalBox(goal: String, onChange: (String) -> Unit, hasKey: Boolean, onOpenSettings: () -> Unit) {
     OutlinedTextField(
         value = goal,
         onValueChange = { onChange(it.take(Round.MAX_GOAL)) },
@@ -292,4 +251,13 @@ private fun OwnGoal(goal: String, onChange: (String) -> Unit, hasKey: Boolean, o
         minLines = 3,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (!hasKey) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.goal_needs_key),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.settings_open)) }
+    }
 }

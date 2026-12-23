@@ -16,9 +16,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 /**
- * Asks Claude for a plan, with the user's own key and only when they ask.
+ * Asks OpenAI for a plan, with the user's own key and only when they ask.
  *
- * Plain HTTP rather than the Java SDK, whose reflection and size do not suit a small
+ * Plain HTTP rather than an SDK, whose reflection and size do not suit a small
  * minified app that makes one kind of request.
  */
 class PlanClient(
@@ -30,25 +30,24 @@ class PlanClient(
         // Each attempt is billed.
         .retryOnConnectionFailure(false)
         .build(),
-    private val url: String = "https://api.anthropic.com/v1/messages",
+    private val url: String = "https://api.openai.com/v1/chat/completions",
 ) {
     suspend fun plan(request: PlanRequest, pack: List<Prompt>): PlanReply {
         val key = readKey() ?: return PlanReply.Failed(PlanFailure.NO_KEY)
         val call = Request.Builder()
             .url(url)
-            .header("x-api-key", key)
-            .header("anthropic-version", "2026-10-21")
-            .header("anthropic-beta", PlanRequest.FALLBACK_BETA)
+            .header("Authorization", "Bearer $key")
             .post(request.toJson(pack).toRequestBody("application/json".toMediaType()))
             .build()
 
         return http.newCall(call).await { response ->
+            val body = response.body?.string().orEmpty()
             if (response.isSuccessful) {
-                PlanReply.parse(response.body?.string().orEmpty(), request.sketches, pack)
+                PlanReply.parse(body, request.sketches, pack)
             } else {
-                // The ID finds it in the user's own console. The body could quote their goal.
-                Log.w(TAG, "Claude answered ${response.code}, request ${response.header("request-id")}")
-                PlanReply.Failed(PlanReply.failureFor(response.code))
+                // Not the body, which could quote their goal.
+                Log.w(TAG, "OpenAI answered ${response.code}, request ${response.header("x-request-id")}")
+                PlanReply.Failed(PlanReply.failureFor(response.code, body))
             }
         }
     }
@@ -60,7 +59,7 @@ class PlanClient(
             enqueue(
                 object : Callback {
                     override fun onFailure(call: Call, e: IOException) {
-                        Log.i(TAG, "Could not reach Claude", e)
+                        Log.i(TAG, "Could not reach OpenAI", e)
                         waiting.resume(PlanReply.Failed(PlanFailure.OFFLINE))
                     }
 

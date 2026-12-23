@@ -1,7 +1,7 @@
 # Sketch Seed
 
-A small drawing habit app for Android. Pick something to get better at, get one thing to
-draw at a time, photograph it, done.
+A small drawing habit app for Android. Say what you want to learn, get one thing to draw at
+a time, photograph it, done.
 
 The app never asks *"what do you want to draw today?"* — deciding is the part that
 kills the habit. It says *"here's today's sketch"* and gets out of the way.
@@ -9,7 +9,7 @@ kills the habit. It says *"here's today's sketch"* and gets out of the way.
 <p align="center">
   <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the session, which sketch this is, one subject, the step to practise, and a two-minute timer">
   <img src="docs/screenshots/02-journey.png" width="30%" alt="Journey: how many sketches and sessions so far, over everything drawn, grouped by session">
-  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a session: what to get better at, how many sketches, things you would love to draw, and reminder times">
+  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a session: a box for what you want to learn or draw, how many sketches, and reminder times">
 </p>
 <p align="center">
   <em>Today · Journey · Choosing a session</em>
@@ -21,9 +21,9 @@ It used to be a hundred days in a fixed order, with a streak. That design has a 
 a week and the app greets you with a number of days to catch up on, which is a good reason
 not to open it. So the hundred days, the streak, the padlocks and the catch-up list are gone.
 
-**A session is a goal and a few small steps.** Say what you want to get better at, and for how
-many sketches: 7, 21, 30 or any number up to a year's worth. You see the whole plan before you
-start, and can change any step then or later. One session runs at a time.
+**A session is a goal and a few small steps.** Type what you want to learn or draw, and for how
+many sketches: 7, 21, 30 or any number up to a year's worth. AI plans it. You see the whole
+plan before you start, and can change any of it then or later. One session runs at a time.
 
 **It counts sketches, not days.** A day off changes nothing: the next sketch is still the next
 step. Nothing piles up and nothing mentions it. After three days away it says *welcome back*
@@ -40,23 +40,23 @@ way in, not a rule: ignoring it changes nothing.
 
 ### The plan
 
-Seven sketches are three steps of two, each on a new subject, and then the first subject again,
-shown side by side with your first try. Longer sessions are made of weeks like that, each with a
-theme of its own. The ready-made goals live in `app/src/main/assets/plans.json`.
+AI writes all of it from what you typed: the title, the steps, and what to draw. A week is
+usually a few steps held for two sketches each, then the first subject again, shown side by side
+with your first try. Longer sessions come in themes of about a week. Things you name join your own
+list, and things you don't want are left out.
+
+Look it over, edit a step, take a subject off, or say what to change. It is asked once a session
+and not every day. See [Planning with AI](#planning-with-ai).
 
 *See how*, beside a step, looks up what it means for someone who has never done it.
 
-**Or have Claude write it.** Paste your own Anthropic API key in Settings and describe a goal
-in your own words. Claude suggests the steps, picks up things you say you would love to draw,
-and leaves out what you say you don't. You check it, change it, and only then start. It is asked
-once, not every day, and everything else works without it. See [Planning with Claude](#planning-with-claude).
-
 ### Today's subject
 
-The plan says how to draw; the app picks what. It chooses between things around you (*a shoe by
-your door*), your own list, which comes up more often than its size, and the hundred objects in
-the pack. It leaves out what you drew lately, what doesn't suit the step (no leaves when you are
-practising shadows), and anything rated hard until you have 30 sketches.
+The current step, and one of the subjects from the plan that you haven't drawn yet.
+
+A random sketch has no plan, so the app picks: things around you (*a shoe by your door*), your own
+list, which comes up more often than its size, and the hundred objects in the pack. It leaves out
+what you drew lately, and anything rated hard until you have 30 sketches.
 
 If it bores you, shuffle: three times a day, which is enough to dodge a dull one and too few
 to spend the evening choosing.
@@ -83,7 +83,7 @@ decided once, when it's written, and never re-derived.
 - **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
   if the photo says so, and anything extra from that day. Swipe sideways for the one before or after.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.
-- **Settings** — Drive backup, your Claude key, export and import, the update check, and delete.
+- **Settings** — Drive backup, your OpenAI key, export and import, the update check, and delete.
 
 ## Reference photos
 
@@ -97,16 +97,17 @@ Pinterest and Google Images are one tap away, right beside it.
 
 For an open subject such as *something with a lid*, tap what you found first: a jar, a teapot.
 
-## Planning with Claude
+## Planning with AI
 
-Optional, and off until you add a key. Each plan or change is one request to Anthropic, paid for
-by your account. It carries your goal, the plan so far, what you ask to change and the names of
-the bundled subjects. No sketches, no history. It goes out only when you tap the button.
+Starting a session needs your own OpenAI API key, pasted in Settings. Each plan or change is
+one request to OpenAI, paid for by your account: about half a cent for a week's plan. It carries your goal, the
+plan so far, what you ask to change, your list of things to draw and the names of the bundled
+subjects. No sketches, no history. It goes out only when you tap the button.
 
 The key is encrypted with a key held by the Android Keystore, is never logged, and is not part of
-any backup, so a new phone needs it again. The model is Claude Opus 5.6, which needs an account
-with standard 30-day data retention. If its safety check turns a goal down, Anthropic may have
-another Claude model answer instead.
+any backup, so a new phone needs it again. GPT-6.1 Terra writes the plan. *Try again*
+asks it for a different one, and *Try again with Sol* asks GPT-6.2 Sol, which costs about twice as
+much. Both are named in `PlanModel`.
 
 ## Saving tutorials from YouTube
 
@@ -161,7 +162,7 @@ everything past it, it resets whenever the signing key changes, and the user can
 neither trigger it nor see whether it worked.
 
 Backed up: every sketch with its photo, prompt, exercise and date, the extras, your sessions,
-your saved tutorials and your list of things to draw. Your Claude key is not in it. Automatic backups start once you have drawn something. Older
+your saved tutorials and your list of things to draw. Your OpenAI key is not in it. Automatic backups start once you have drawn something. Older
 backups still restore; one from before tutorials existed leaves those on this phone alone.
 
 Two things make it recoverable rather than merely present:
@@ -301,7 +302,7 @@ Single-module Kotlin app.
 - No authentication, no backend, no analytics. The only servers the app ever talks to
   are your own Google Drive, GitHub's public releases feed when Settings is open,
   YouTube for the titles and pictures of tutorials, Openverse when you ask for photos, and
-  Anthropic if you add a key and ask for a plan.
+  OpenAI if you add a key and ask for a plan.
 
 | | |
 |---|---|
@@ -316,7 +317,7 @@ domain/     pure Kotlin — sessions, plans, the day's subject, models (unit tes
 data/       DataStore repositories, prompt pack loading, photo storage
 backup/     Drive client, archive format, restore
 notify/     the daily reminders and their timing
-planner/    plans from Claude, and the key they need
+planner/    plans from OpenAI, and the key they need
 references/ Openverse search and photo credits
 tutorials/  YouTube links, their titles, and the bundled ones
 update/     release check, version comparison, APK verification (unit tested)

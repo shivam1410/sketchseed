@@ -44,21 +44,21 @@ class PlanClientTest {
 
     @Test
     fun aGoodAnswerBecomesAPlan() {
-        val text = """{\"title\":\"Cats\",\"steps\":[{\"text\":\"Slowly\",\"sketches\":1}],\"subjects\":[],\"avoid\":[]}"""
-        val body = """{"content":[{"type":"text","text":"$text"}],"stop_reason":"end_turn"}"""
+        val text = """{\"title\":\"Cats\",\"steps\":[{\"text\":\"Slowly\",\"sketches\":1}],\"subjects\":[],\"named\":[],\"avoid\":[]}"""
+        val body = """{"choices":[{"message":{"content":"$text","refusal":null},"finish_reason":"stop"}]}"""
 
         val reply = ask(client(answer = answering(200, body))) as PlanReply.Planned
 
         assertEquals(2, reply.idea.steps.single().sketches)
-        assertEquals("test-key", sent?.header("x-api-key"))
-        assertEquals("api.anthropic.com", sent?.url?.host)
+        assertEquals("Bearer test-key", sent?.header("Authorization"))
+        assertEquals("api.openai.com", sent?.url?.host)
         assertTrue(sent!!.isHttps)
     }
 
     @Test
     fun failuresAreToldApart() {
         assertEquals(PlanReply.Failed(PlanFailure.BAD_KEY), ask(client(answer = answering(401, "{}"))))
-        assertEquals(PlanReply.Failed(PlanFailure.BUSY), ask(client(answer = answering(529, "{}"))))
+        assertEquals(PlanReply.Failed(PlanFailure.BUSY), ask(client(answer = answering(503, "{}"))))
         assertEquals(PlanReply.Failed(PlanFailure.OFFLINE), ask(client { throw IOException("no network") }))
         assertEquals(PlanReply.Failed(PlanFailure.NO_KEY), ask(client(key = null) { error("must not be called") }))
     }

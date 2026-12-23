@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +43,7 @@ import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.domain.model.sketches
+import com.shivam.sketchseed.planner.PlanModel
 import com.shivam.sketchseed.ui.components.AddSubjects
 import com.shivam.sketchseed.ui.components.RemovableChips
 import com.shivam.sketchseed.ui.components.SectionHeader
@@ -49,6 +52,7 @@ import com.shivam.sketchseed.ui.components.SectionHeader
 private const val SHORT_PLAN = 10
 
 /** A plan to look over: everything in it can be changed, and nothing needs to be. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlanBlock(draft: PlanDraft, state: PlannerState, planner: SessionPlanner) {
     BackHandler(onBack = planner::discard)
@@ -86,7 +90,7 @@ fun PlanBlock(draft: PlanDraft, state: PlannerState, planner: SessionPlanner) {
         Spacer(Modifier.height(12.dp))
         when {
             state.working -> Working(R.string.plan_reworking, planner::stopAsking)
-            state.hasKey -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            state.hasKey -> FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val easier = stringResource(R.string.plan_easier_request)
                 OutlinedButton(onClick = { planner.revise(easier) }) {
                     Text(stringResource(R.string.plan_easier))
@@ -94,12 +98,18 @@ fun PlanBlock(draft: PlanDraft, state: PlannerState, planner: SessionPlanner) {
                 OutlinedButton(onClick = { asking = true }) {
                     Text(stringResource(R.string.plan_change))
                 }
+                OutlinedButton(onClick = { planner.regenerate(PlanModel.TERRA) }) {
+                    Text(stringResource(R.string.plan_again))
+                }
+                OutlinedButton(onClick = { planner.regenerate(PlanModel.SOL) }) {
+                    Text(stringResource(R.string.plan_again_sol))
+                }
             }
         }
         state.error?.let { PlanError(it) }
 
         Spacer(Modifier.height(20.dp))
-        SectionHeader(stringResource(R.string.subjects_header))
+        SectionHeader(stringResource(R.string.plan_subjects_header))
         RemovableChips(draft.subjects, planner::removeSubject)
         AddSubjects(planner::addSubjects)
 

@@ -13,21 +13,44 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** A plan to ask for: a new one, or with [current] and [change] a revision. */
+/** Who writes a plan. */
+enum class PlanModel(val id: String) {
+    /** Did as well as dearer ones on the same goal, for about half a cent. */
+    TERRA("gpt-6.1-terra"),
+
+    /** Twice the price, for when Terra's plan did not please. */
+    SOL("gpt-6.2-sol"),
+}
+
+/**
+ * A plan to ask for: a new one, or with [current] and [change] a revision.
+ * With [current] and no [change] it is a new one, unlike the last.
+ */
 data class PlanRequest(
     val goal: String,
     val sketches: Int,
+    val model: PlanModel = PlanModel.TERRA,
     val current: List<PlanStep> = emptyList(),
     val change: String = "",
+    /** What [current] has the user draw. */
+    val subjects: List<String> = emptyList(),
+    /** The user's own list, to pick from where it suits. */
+    val loved: List<String> = emptyList(),
     /** Steps of this session already drawn, for context. */
     val practised: List<PlanStep> = emptyList(),
 ) {
-    /** The Messages API request. [pack] is sent so what to avoid can be named exactly. */
+    /** The chat completions request. [pack] is sent so what to avoid can be named exactly. */
     fun toJson(pack: List<Prompt>): String = buildJsonObject {
-        put("model", MODEL)
-        put("max_tokens", 16_000)
-        put("system", SYSTEM)
+        put("model", model.id)
+        put("max_completion_tokens", 16_000)
+        put("reasoning_effort", "medium")
         putJsonArray("messages") {
+            add(
+                buildJsonObject {
+                    put("role", "system")
+                    put("content", SYSTEM)
+                },
+            )
             add(
                 buildJsonObject {
                     put("role", "user")
@@ -35,22 +58,25 @@ data class PlanRequest(
                 },
             )
         }
-        putJsonObject("output_config") {
-            put("effort", "medium")
-            putJsonObject("format") {
-                put("type", "json_schema")
+        putJsonObject("response_format") {
+            put("type", "json_schema")
+            putJsonObject("json_schema") {
+                put("name", "plan")
+                put("strict", true)
                 put("schema", SCHEMA)
             }
         }
-        // Lets another model answer if this one's safety check turns down a harmless goal.
-        put("fallbacks", "default")
     }.toString()
 
     private fun brief(pack: List<Prompt>) = buildJsonObject {
         put("goal", goal)
         put("sketches", sketches)
+        // Spares, so there is still something to shuffle to near the end.
+        put("subjects_wanted", minOf(sketches + SPARE_SUBJECTS, MAX_SUBJECTS))
+        if (loved.isNotEmpty()) putJsonArray("loves_to_draw") { loved.forEach { add(it) } }
         if (practised.isNotEmpty()) put("already_practised", steps(practised))
-        if (current.isNotEmpty()) put("current_plan", steps(current))
+        if (current.isNotEmpty()) put(if (change.isBlank()) "rejected_plan" else "current_plan", steps(current))
+        if (subjects.isNotEmpty()) putJsonArray(if (change.isBlank()) "rejected_subjects" else "current_subjects") { subjects.forEach { add(it) } }
         if (change.isNotBlank()) put("requested_change", change)
         putJsonArray("built_in_subjects") { pack.forEach { add(it.text) } }
     }
@@ -59,27 +85,33 @@ data class PlanRequest(
         appJson.encodeToJsonElement(ListSerializer(PlanStep.serializer()), steps)
 
     companion object {
-        const val MODEL = "claude-opus-5-6"
-        const val FALLBACK_BETA = "server-side-fallback-2026-07-01"
+        const val MAX_SUBJECTS = 40
+        private const val SPARE_SUBJECTS = 4
 
         private const val SYSTEM = """You plan short drawing courses for one person, who may have ADHD, draws in pencil on paper, and has a few minutes a day.
 
-You get a JSON brief: their goal, how many sketches to plan, and the app's built-in subjects. The app picks what to draw each day. You write how to draw it.
+You get a JSON brief: their goal, and how many sketches to plan. You write the steps, which say how to draw, and a list of subjects, which say what. Each day the app pairs the current step with a subject from your list.
 
 Steps:
-- Each step is one instruction of under 12 words that works for almost any subject, such as "Shade it in three tones: light, middle, dark." Refer to the subject as "it" and never name one.
+- Each step is one instruction of under 12 words that works for every subject on your list, such as "Shade it in three tones: light, middle, dark." Refer to the subject as "it" and never name one.
 - Each builds on the one before. Hold a step for 2 or 3 sketches, or longer in a long plan. Use at most 40 steps.
 - The "sketches" of all steps add up to exactly the number asked for.
 - "theme" is one or two words shared by neighbouring steps, about a week's worth each.
-- "solid" is true when the step needs a subject with depth, as light and form do.
+- "solid" is true when the step is about form or light.
 - With 4 or more sketches, the last step has "redraw" true and "sketches" 1: the app brings back the first subject to compare. In a longer plan each theme ends the same way. Elsewhere "redraw" is false.
 - "how" is a short image search that shows the technique, such as "three tone shading drawing".
 
+Subjects:
+- "subjects" has as many as "subjects_wanted" says, each different and under 40 characters.
+- Each is one plain thing they can find or picture and draw in a few minutes, such as "a mug" or "a shoe by the door". Choose them to suit the goal. Begin with easy ones.
+- Include what the goal says they want to draw, in their words, such as "my bike". Split a big one into parts that are easier to start, such as "my cat's ears". Use things from "loves_to_draw" where they fit.
+- "named" repeats the ones the goal itself asks for, spelled the same. Otherwise leave it empty.
+
 Also:
 - "title" is under 40 characters, in plain words.
-- "subjects" are things the goal says they want to draw, in their words, such as "my bike". Split a big one into parts that are easier to start, such as "my cat's ears". If the goal is about a kind of subject, add a few of that kind. Otherwise leave it empty. At most 12, each under 40 characters.
 - "avoid" is for what they say they don't want to draw: "what" in their words, and "subjects" copied exactly from the built-in list. Otherwise leave it empty.
-- With a current plan and a requested change, change what was asked and keep the rest.
+- With a current plan and a requested change, change what was asked, in the steps or the subjects, and keep the rest.
+- With a rejected plan, they did not like it. Take a clearly different approach to the same goal, with different steps and mostly different subjects.
 
 Write in the language of the goal. Be plain and encouraging, never scolding."""
 
@@ -101,7 +133,7 @@ Write in the language of the goal. Be plain and encouraging, never scolding."""
 
         private val STRING = JsonObject(mapOf("type" to JsonPrimitive("string")))
 
-        private val SCHEMA = shape("title", "steps", "subjects", "avoid") {
+        private val SCHEMA = shape("title", "steps", "subjects", "named", "avoid") {
             type("title", "string")
             list(
                 "steps",
@@ -115,6 +147,7 @@ Write in the language of the goal. Be plain and encouraging, never scolding."""
                 },
             )
             list("subjects", STRING)
+            list("named", STRING)
             list(
                 "avoid",
                 shape("what", "subjects") {

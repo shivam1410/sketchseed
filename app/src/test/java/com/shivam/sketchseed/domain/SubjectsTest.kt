@@ -31,6 +31,16 @@ class SubjectsTest {
     }
 
     @Test
+    fun `a session with subjects of its own draws nothing else, and new ones first`() {
+        val planned = Subjects(pack, mine, wanted = (1..8).map { "Planned $it" })
+        val order = planned.ordered(3, drawn("Planned 1", "a", "b", "c", "d", "e", "Planned 2"))
+
+        assertTrue(firsts(planned).all { it.text.startsWith("Planned") })
+        assertEquals(7, order.size)
+        assertEquals("Planned 1", order.last().text)
+    }
+
+    @Test
     fun `adding one never reorders the rest`() {
         val before = Subjects(pack).ordered(7, emptyList()).filter { !it.around }
         val after = Subjects(pack, mine).ordered(7, emptyList()).filter { !it.around && it.text !in mine }

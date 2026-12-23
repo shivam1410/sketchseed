@@ -23,7 +23,7 @@ class AiKeyStoreTest {
     private val keys = AiKeyStore(PreferenceDataStoreFactory.create { file })
 
     // Shaped like a key and good for nothing.
-    private val fake = "sk-ant-" + "not-a-real-key-".repeat(3)
+    private val fake = "sk-proj-" + "not-a-real-key-".repeat(3)
 
     @After
     fun tearDown() {
@@ -42,6 +42,7 @@ class AiKeyStoreTest {
     @Test
     fun somethingElseIsTurnedAway() = runTest {
         assertFalse(keys.save("my password"))
+        assertFalse(keys.save("sk-ant-" + "not-a-real-key-".repeat(3)))
         assertFalse(keys.save("$fake\r\nx-other: header"))
         assertFalse(keys.hasKey.first())
     }

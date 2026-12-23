@@ -6,7 +6,6 @@ import androidx.lifecycle.SavedStateHandle
 import com.shivam.sketchseed.AppContainer
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.data.appJson
-import com.shivam.sketchseed.domain.Goal
 import com.shivam.sketchseed.domain.Subjects
 import com.shivam.sketchseed.domain.model.PlanStep
 import com.shivam.sketchseed.domain.model.Round
@@ -16,9 +15,9 @@ import com.shivam.sketchseed.domain.model.sketches
 import com.shivam.sketchseed.planner.Avoided
 import com.shivam.sketchseed.planner.PlanFailure
 import com.shivam.sketchseed.planner.PlanIdea
+import com.shivam.sketchseed.planner.PlanModel
 import com.shivam.sketchseed.planner.PlanReply
 import com.shivam.sketchseed.planner.PlanRequest
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,7 +38,10 @@ data class PlanDraft(
     val goal: String,
     /** Only what is still to be drawn. */
     val steps: List<PlanStep>,
+    /** What the session will draw. */
     val subjects: List<String> = emptyList(),
+    /** Which of [subjects] the user named or typed, and so join their own list. */
+    val named: List<String> = emptyList(),
     val avoid: List<Avoided> = emptyList(),
     /** Taken off either list, so a revision does not bring it back. */
     val removed: Set<String> = emptySet(),
@@ -48,23 +50,25 @@ data class PlanDraft(
     val round: Round? = null,
     /** How many of [round]'s sketches are drawn already. */
     val done: Int = 0,
+    /** Who wrote it, and so who changes it. */
+    val model: PlanModel = PlanModel.TERRA,
 ) {
-    /** A revision keeps the title, which is the user's by then, and only adds to the lists. */
+    /** A revision keeps the title and what the user named, which are theirs by then. */
     fun revised(idea: PlanIdea): PlanDraft {
         val closing = idea.steps.last()
-        // With one sketch left there is no telling Claude that it is the closing one.
+        // With one sketch left there is no telling the AI that it is the closing one.
         val closes = steps.lastOrNull()?.redraw == true && closing.sketches == 1
         return copy(
             title = title.ifBlank { idea.title },
             steps = idea.steps.dropLast(1) + closing.copy(redraw = closing.redraw || closes),
-            subjects = Subjects.tidied(subjects + (idea.subjects - removed)),
+            subjects = Subjects.tidied(named.filter(subjects::contains) + (idea.subjects - removed)),
+            named = Subjects.tidied(named + idea.named),
             avoid = (avoid + idea.avoid.filter { it.what !in removed }).distinctBy { it.what.lowercase() },
         )
     }
 }
 
 data class PlannerState(
-    val goals: List<Goal> = emptyList(),
     val hasKey: Boolean = false,
     val draft: PlanDraft? = null,
     /** Waiting for an AI's answer. */
@@ -89,18 +93,10 @@ class SessionPlanner(
     private var asking: Job? = null
 
     init {
-        // Written by Claude and paid for, or edited by hand, so it outlives the process.
+        // Written by an AI and paid for, or edited by hand, so it outlives the process.
         scope.launch {
             _state.map { it.draft }.distinctUntilChanged().collect { draft ->
                 saved[DRAFT] = draft?.let { appJson.encodeToString(PlanDraft.serializer(), it) }
-            }
-        }
-        scope.launch {
-            try {
-                val goals = container.promptRepository.goals()
-                _state.update { it.copy(goals = goals) }
-            } catch (e: IOException) {
-                Log.e(TAG, "The ready-made goals could not be loaded", e)
             }
         }
         scope.launch {
@@ -108,21 +104,11 @@ class SessionPlanner(
         }
     }
 
-    /** Plans a ready-made goal, or asks Claude when the user put it in their own words. */
-    fun plan(choice: RoundChoice) {
-        val blank = PlanDraft(
-            title = "",
-            goal = choice.goal,
-            steps = emptyList(),
-            subjects = choice.subjects,
-            reminders = choice.reminders,
-        )
-        if (choice.ready != null) {
-            show(blank.copy(title = choice.ready.title, steps = choice.ready.plan(choice.sketches)))
-        } else {
-            ask(blank, PlanRequest(goal = choice.goal, sketches = choice.sketches))
-        }
-    }
+    /** Asks for a plan. */
+    fun plan(choice: RoundChoice) = ask(
+        PlanDraft(title = "", goal = choice.goal, steps = emptyList(), reminders = choice.reminders),
+        PlanRequest(goal = choice.goal, sketches = choice.sketches),
+    )
 
     private fun restored(): PlanDraft? = saved.get<String>(DRAFT)?.let {
         try {
@@ -134,23 +120,34 @@ class SessionPlanner(
     }
 
     /** Opens what is left of [round]'s plan, [done] sketches in. */
-    fun edit(round: Round, done: Int) {
-        scope.launch {
-            val mine = container.subjectRepository.mine.first()
-            show(
-                PlanDraft(
-                    title = round.title,
-                    goal = round.goal,
-                    steps = round.plan.afterSketches(done),
-                    subjects = round.subjects.filter { it in mine },
-                    round = round,
-                    done = done,
-                ),
-            )
-        }
+    fun edit(round: Round, done: Int) = show(
+        PlanDraft(
+            title = round.title,
+            goal = round.goal,
+            steps = round.plan.afterSketches(done),
+            subjects = round.subjects,
+            round = round,
+            done = done,
+        ),
+    )
+
+    /** Asks again for a plan unlike the one on screen. */
+    fun regenerate(model: PlanModel) {
+        val draft = _state.value.draft ?: return
+        ask(
+            draft,
+            PlanRequest(
+                goal = draft.goal,
+                sketches = draft.steps.sketches,
+                model = model,
+                current = draft.steps,
+                subjects = draft.subjects,
+                practised = draft.practised(),
+            ),
+        )
     }
 
-    /** Has Claude rework the plan on screen. */
+    /** Has the plan on screen reworked. */
     fun revise(change: String) {
         val draft = _state.value.draft ?: return
         ask(
@@ -159,21 +156,26 @@ class SessionPlanner(
                 goal = draft.goal,
                 sketches = draft.steps.sketches,
                 current = draft.steps,
+                subjects = draft.subjects,
                 change = change.take(Round.MAX_GOAL),
-                practised = draft.round?.plan?.firstSketches(draft.done).orEmpty(),
+                model = draft.model,
+                practised = draft.practised(),
             ),
         )
     }
+
+    private fun PlanDraft.practised() = round?.plan?.firstSketches(done).orEmpty()
 
     private fun ask(draft: PlanDraft, request: PlanRequest) {
         if (_state.value.working) return
         _state.update { it.copy(working = true, error = null) }
         asking = scope.launch {
             // Cancelling throws here, and stopAsking has already tidied up.
-            val reply = container.planClient.plan(request, container.promptRepository.pack().prompts)
+            val loved = container.subjectRepository.mine.first()
+            val reply = container.planClient.plan(request.copy(loved = loved), container.promptRepository.pack().prompts)
             when (reply) {
                 // The lists on screen may have been edited while it thought.
-                is PlanReply.Planned -> show((_state.value.draft ?: draft).revised(reply.idea))
+                is PlanReply.Planned -> show((_state.value.draft ?: draft).revised(reply.idea).copy(model = request.model))
                 is PlanReply.Failed -> _state.update { it.copy(error = reply.why.message) }
             }
             _state.update { it.copy(working = false) }
@@ -201,8 +203,10 @@ class SessionPlanner(
         )
     }
 
-    fun addSubjects(text: String) =
-        change { it.copy(subjects = Subjects.tidied(it.subjects + Subjects.parse(text))) }
+    fun addSubjects(text: String) = change {
+        val typed = Subjects.parse(text)
+        it.copy(subjects = Subjects.tidied(typed + it.subjects), named = Subjects.tidied(it.named + typed))
+    }
 
     fun removeSubject(subject: String) = change { it.copy(subjects = it.subjects - subject, removed = it.removed + subject) }
 
@@ -215,7 +219,7 @@ class SessionPlanner(
         if (_state.value.working) return
         discard()
         scope.launch {
-            container.subjectRepository.add(draft.subjects - draft.round?.subjects.orEmpty().toSet())
+            container.subjectRepository.add(draft.named.filter(draft.subjects::contains))
             if (draft.round == null) {
                 onStart(draft)
             } else {

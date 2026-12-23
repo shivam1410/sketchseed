@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.ui.components.SectionHeader
 
-/** Where the user's own Claude key goes. Optional: ready-made plans need none. */
+/** Where the user's own OpenAI key goes. Sessions need one; random sketches do not. */
 @Composable
 fun AiSection(hasKey: Boolean, onSave: (String, (Boolean) -> Unit) -> Unit, onRemove: () -> Unit) {
     // Not saveable: saved state is written to disk in the clear.

@@ -20,8 +20,10 @@ data class Avoided(val what: String, val subjects: List<String>)
 data class PlanIdea(
     val title: String,
     val steps: List<PlanStep>,
-    /** Things to draw that the goal mentions, or that suit it. */
+    /** What to draw, about one for each sketch. */
     val subjects: List<String>,
+    /** Which of [subjects] the goal asks for by name. */
+    val named: List<String>,
     val avoid: List<Avoided>,
 )
 
@@ -33,18 +35,20 @@ sealed interface PlanReply {
     data class Failed(val why: PlanFailure) : PlanReply
 
     companion object {
-        /** Reads a reply from the Messages API that came back as a success. */
+        /** Reads a chat completion that came back as a success. */
         fun parse(body: String, sketches: Int, pack: List<Prompt>): PlanReply {
-            val message = try {
-                appJson.decodeFromString(MessageDto.serializer(), body)
+            val choice = try {
+                appJson.decodeFromString(CompletionDto.serializer(), body).choices.firstOrNull()
             } catch (e: SerializationException) {
-                return Failed(PlanFailure.UNREADABLE)
+                null
+            } ?: return Failed(PlanFailure.UNREADABLE)
+            if (choice.message.refusal != null || choice.finishReason == "content_filter") {
+                return Failed(PlanFailure.REFUSED)
             }
-            if (message.stopReason == "refusal") return Failed(PlanFailure.REFUSED)
-            // Cut short or off the schema, so what is there may parse and still be wrong.
-            if (message.stopReason != "end_turn") return Failed(PlanFailure.UNREADABLE)
+            // Cut short, so what is there may parse and still be wrong.
+            if (choice.finishReason != "stop") return Failed(PlanFailure.UNREADABLE)
 
-            val text = message.content.lastOrNull { it.type == "text" }?.text.orEmpty()
+            val text = choice.message.content.orEmpty()
             val idea = try {
                 appJson.decodeFromString(PlanIdea.serializer(), text)
             } catch (e: SerializationException) {
@@ -58,7 +62,9 @@ sealed interface PlanReply {
                 PlanIdea(
                     title = idea.title.trim().take(Round.MAX_TITLE),
                     steps = steps,
-                    subjects = Subjects.tidied(idea.subjects).take(MAX_SUBJECTS),
+                    // Theirs first, in case the rest run past the limit.
+                    subjects = Subjects.tidied(idea.named + idea.subjects).take(PlanRequest.MAX_SUBJECTS),
+                    named = Subjects.tidied(idea.named).take(PlanRequest.MAX_SUBJECTS),
                     avoid = idea.avoid
                         .map { Avoided(it.what.trim().take(PlanStep.MAX_LABEL), it.subjects.filter(known::contains)) }
                         .filter { it.what.isNotEmpty() && it.subjects.isNotEmpty() },
@@ -66,23 +72,26 @@ sealed interface PlanReply {
             )
         }
 
-        private const val MAX_SUBJECTS = 12
-
-        fun failureFor(status: Int): PlanFailure = when (status) {
-            401, 403 -> PlanFailure.BAD_KEY
-            // No credit, or no access to the model: nothing the app sends changes between accounts.
-            400, 402, 404 -> PlanFailure.ACCOUNT
-            429, in 500..599 -> PlanFailure.BUSY
+        /** [body] tells an account with no credit from one that is only going too fast. */
+        fun failureFor(status: Int, body: String = ""): PlanFailure = when (status) {
+            401 -> PlanFailure.BAD_KEY
+            // No access to the model or the region: nothing the app sends changes between accounts.
+            400, 402, 403, 404 -> PlanFailure.ACCOUNT
+            429 -> if ("insufficient_quota" in body) PlanFailure.ACCOUNT else PlanFailure.BUSY
+            in 500..599 -> PlanFailure.BUSY
             else -> PlanFailure.UNREADABLE
         }
     }
 }
 
 @Serializable
-private data class MessageDto(
-    val content: List<BlockDto>,
-    @SerialName("stop_reason") val stopReason: String? = null,
+private data class CompletionDto(val choices: List<ChoiceDto>)
+
+@Serializable
+private data class ChoiceDto(
+    val message: MessageDto,
+    @SerialName("finish_reason") val finishReason: String? = null,
 )
 
 @Serializable
-private data class BlockDto(val type: String, val text: String? = null)
+private data class MessageDto(val content: String? = null, val refusal: String? = null)

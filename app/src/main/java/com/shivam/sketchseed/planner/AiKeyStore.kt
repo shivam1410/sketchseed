@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Keeps the user's own Anthropic API key.
+ * Keeps the user's own OpenAI API key.
  *
  * Encrypted by a key the Android Keystore will not give up, so the stored text is no use
  * off this phone. Backups are built from named pieces and this is not one of them.
@@ -42,7 +42,10 @@ class AiKeyStore(private val dataStore: DataStore<Preferences>) {
         return try {
             val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secret()) }
             val sealed = cipher.iv + cipher.doFinal(trimmed.toByteArray())
-            dataStore.edit { it[STORED] = Base64.encodeToString(sealed, Base64.NO_WRAP) }
+            dataStore.edit {
+                it[STORED] = Base64.encodeToString(sealed, Base64.NO_WRAP)
+                it.remove(ANTHROPIC)
+            }
             true
         } catch (e: GeneralSecurityException) {
             Log.e(TAG, "The keystore could not seal the key", e)
@@ -98,7 +101,10 @@ class AiKeyStore(private val dataStore: DataStore<Preferences>) {
         const val IV_BYTES = 12
 
         /** Also keeps out anything that could not travel in a header. */
-        val SHAPE = Regex("sk-ant-[A-Za-z0-9_-]{20,300}")
-        val STORED = stringPreferencesKey("ai_key")
+        val SHAPE = Regex("sk-(?!ant-)[A-Za-z0-9_-]{20,300}")
+        val STORED = stringPreferencesKey("openai_key")
+
+        /** Where 2.4 kept an Anthropic key. Never read, so it cannot reach OpenAI. */
+        val ANTHROPIC = stringPreferencesKey("ai_key")
     }
 }

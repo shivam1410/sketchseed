@@ -10,17 +10,24 @@ import org.junit.Test
 class PlanDraftTest {
 
     private val faces = Avoided("faces", listOf("Portrait"))
-    private val idea = PlanIdea("Cats", listOf(PlanStep("Softer lines.", 1)), listOf("my cat", "my bike"), listOf(faces))
+    private val idea = PlanIdea("Cats", listOf(PlanStep("Softer lines.", 1)), listOf("my cat", "my bike"), listOf("my bike"), listOf(faces))
 
     @Test
     fun `a revision keeps the title and does not bring back what was taken off`() {
-        val draft = PlanDraft("Mine", "cats", listOf(PlanStep("One line.", 2)), removed = setOf("my cat", "faces"))
+        val draft = PlanDraft(
+            title = "Mine",
+            goal = "cats",
+            steps = listOf(PlanStep("One line.", 2)),
+            subjects = listOf("my hat", "a mug"),
+            named = listOf("my hat"),
+            removed = setOf("my cat", "faces"),
+        )
 
         val revised = draft.revised(idea)
 
         assertEquals("Mine", revised.title)
         assertEquals(listOf("Softer lines."), revised.steps.map { it.text })
-        assertEquals(listOf("my bike"), revised.subjects)
+        assertEquals(listOf("my hat", "my bike"), revised.subjects)
         assertTrue(revised.avoid.isEmpty())
     }
 

@@ -11,7 +11,6 @@ import com.shivam.sketchseed.domain.model.firstSketches
 import com.shivam.sketchseed.domain.model.fittedTo
 import com.shivam.sketchseed.domain.model.sketches
 import com.shivam.sketchseed.domain.model.stepAfter
-import com.shivam.sketchseed.domain.model.tidied
 import java.io.File
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -21,10 +20,6 @@ import org.junit.Test
 
 class PlanTest {
 
-    private val goals = appJson.decodeFromString(
-        GoalPack.serializer(),
-        File("src/main/assets/plans.json").readText(),
-    ).goals
     private val pack = appJson.decodeFromString(
         PromptPack.serializer(),
         File("src/main/assets/prompts.json").readText(),
@@ -40,27 +35,6 @@ class PlanTest {
 
     private fun drawn(count: Int) = (1..count).map {
         DayRecord(it, "Thing $it", Difficulty.EASY, start.toEpochDay() + it, roundId = 1)
-    }
-
-    @Test
-    fun `every bundled goal plans every length exactly`() {
-        goals.forEach { goal ->
-            (1..Round.MAX_DAYS).forEach { count ->
-                val steps = goal.plan(count)
-                assertEquals("${goal.title} for $count", count, steps.sketches)
-                assertEquals("${goal.title} for $count", steps, steps.tidied())
-                if (count >= 4) assertTrue(steps.last().redraw)
-            }
-        }
-    }
-
-    @Test
-    fun `a week is three steps of two and the first one again`() {
-        val week = goals.first().plan(7)
-
-        assertEquals(listOf(2, 2, 2, 1), week.map { it.sketches })
-        assertEquals(1, week.map { it.theme }.distinct().size)
-        assertEquals(3, goals.first().plan(21).map { it.theme }.distinct().size)
     }
 
     @Test

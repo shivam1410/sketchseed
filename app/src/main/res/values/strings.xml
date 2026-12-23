@@ -173,7 +173,7 @@
     <!-- Rounds -->
     <string name="round_start_title">Start small</string>
     <string name="round_next_title">Go again?</string>
-    <string name="round_start_body">Pick something to get better at, then get one thing to draw at a time. Two minutes is enough, and a missed day changes nothing.</string>
+    <string name="round_start_body">Say what you want to learn or draw, then get one thing to draw at a time. Two minutes is enough, and a missed day changes nothing.</string>
     <plurals name="round_sketches_kept">
         <item quantity="one">Your %1$d sketch so far is safe in Journey, and it counts.</item>
         <item quantity="other">Your %1$d sketches so far are safe in Journey, and they count.</item>
@@ -285,13 +285,11 @@
     <string name="reminders_remove">Remove %1$s</string>
 
     <!-- Goals and plans -->
-    <string name="goal_header">What do you want to get better at?</string>
-    <string name="goal_own">In my own words…</string>
-    <string name="goal_hint">Such as: I want to draw my cat and my bike. I don\'t want to draw faces.</string>
-    <string name="goal_sent">Sent to Anthropic, who make Claude, when you tap the button below.</string>
-    <string name="goal_needs_key">Claude can write a plan for your own goal, using your own API key. Add it in Settings, or pick a goal above.</string>
-    <string name="goal_subjects_header">Anything you\'d love to draw?</string>
-    <string name="plan_see">See the plan</string>
+    <string name="goal_header">What do you want to learn or draw?</string>
+    <string name="goal_hint">Such as: I want to get better at shading. I\'d love to draw my cat and my bike, but no faces.</string>
+    <string name="goal_sent">Sent to OpenAI when you tap the button below.</string>
+    <string name="goal_needs_key">AI writes your plan, using your own OpenAI API key. Add it in Settings to start a session. A random sketch works without one.</string>
+    <string name="plan_subjects_header">What you\'ll draw</string>
     <string name="plan_write">Write my plan</string>
     <string name="plan_working">Writing your plan. This can take a minute.</string>
     <string name="plan_reworking">Changing the plan. This can take a minute.</string>
@@ -305,16 +303,19 @@
     <string name="plan_easier">Make it easier</string>
     <string name="plan_easier_request">Make it easier.</string>
     <string name="plan_change">Change something</string>
+    <string name="plan_again">Try again</string>
+    <!-- Sol is the name of OpenAI's stronger model. -->
+    <string name="plan_again_sol">Try again with Sol</string>
     <string name="plan_change_title">What should change?</string>
     <string name="plan_change_hint">More shading, less perspective</string>
     <string name="plan_change_action">Change it</string>
     <string name="plan_avoid_header">Leaving out</string>
-    <string name="plan_failed_key">Claude didn\'t accept your API key. Check it in Settings.</string>
-    <string name="plan_failed_account">Your Anthropic account couldn\'t run this. Check its credit and model access in the Claude Console.</string>
-    <string name="plan_failed_busy">Claude is busy, or your account has reached its limit. Try again in a minute.</string>
-    <string name="plan_failed_offline">Couldn\'t reach Claude. Check your connection, or pick a ready-made goal.</string>
-    <string name="plan_failed_refused">Claude wouldn\'t plan that one. Try wording it differently.</string>
-    <string name="plan_failed_unreadable">That didn\'t come back as a plan. Try again, or pick a ready-made goal.</string>
+    <string name="plan_failed_key">OpenAI didn\'t accept your API key. Check it in Settings.</string>
+    <string name="plan_failed_account">Your OpenAI account couldn\'t run this. Check its credit and model access at platform.openai.com.</string>
+    <string name="plan_failed_busy">OpenAI is busy, or your account has reached its limit. Try again in a minute.</string>
+    <string name="plan_failed_offline">Couldn\'t reach OpenAI. Check your connection and try again.</string>
+    <string name="plan_failed_refused">OpenAI wouldn\'t plan that one. Try wording it differently.</string>
+    <string name="plan_failed_unreadable">That didn\'t come back as a plan. Try again.</string>
     <string name="sketch_of">Sketch %1$d of %2$d</string>
     <string name="see_how">See how</string>
     <string name="redraw_skipped">Use everything you\'ve practised since the start.</string>
@@ -338,13 +339,13 @@
     <string name="session_random">Random sketches</string>
 
     <!-- Planning with AI -->
-    <string name="settings_ai_header">Plans written by Claude</string>
-    <string name="settings_ai_explainer">Optional. With your own Anthropic API key, Claude can plan a session from a goal in your own words. Your goal and the plan are sent to Anthropic only when you ask for a plan or a change, and your account pays for it. The key is encrypted on this phone and is never part of a backup.</string>
-    <string name="settings_ai_key">Anthropic API key</string>
+    <string name="settings_ai_header">Plans written by AI</string>
+    <string name="settings_ai_explainer">With your own OpenAI API key, AI plans each session from what you type. That, the plan and your list of things to draw are sent to OpenAI only when you ask for a plan or a change, and your account pays for it. The key is encrypted on this phone and is never part of a backup.</string>
+    <string name="settings_ai_key">OpenAI API key</string>
     <string name="settings_ai_save">Save key</string>
     <string name="settings_ai_saved">A key is saved on this phone.</string>
     <string name="settings_ai_remove">Remove the key</string>
-    <string name="settings_ai_refused">That doesn\'t look like an Anthropic key. They start with sk-ant-.</string>
+    <string name="settings_ai_refused">That doesn\'t look like an OpenAI key. They start with sk-.</string>
 
     <!-- Generic -->
     <string name="undo">Undo</string>

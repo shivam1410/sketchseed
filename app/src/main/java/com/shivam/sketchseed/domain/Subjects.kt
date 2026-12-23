@@ -13,7 +13,7 @@ data class Subjects(
     val pack: List<Prompt>,
     /** The user's own list. */
     val mine: List<String> = emptyList(),
-    /** Which of [mine] the current session is about. One since taken off the list is ignored. */
+    /** What the current session is about. With enough of these, nothing else comes up in it. */
     val wanted: List<String> = emptyList(),
     /** Texts from [pack] this session leaves out. */
     val avoided: List<String> = emptyList(),
@@ -39,11 +39,14 @@ data class Subjects(
                 (it.difficulty != Difficulty.HARD || records.size >= HARD_AFTER)
         }
         val (around, objects) = suitable.partition { it.around }
-        val own = mine.filter { it.lowercase() !in recent }
         val asked = wanted.mapTo(mutableSetOf()) { it.lowercase() }
+        val rolled = wanted.filter { it.lowercase() !in recent }.map(::own)
+            .sortedBy { Random(seed * 31 + it.text.hashCode()).nextDouble() }
+        if (rolled.size > Round.MAX_SHUFFLES) return rolled.sortedBy { it.text.lowercase() in ever }
+        val own = mine.filter { it.lowercase() !in recent }
 
         val fresh = listOf(
-            WANTED to own.filter { it.lowercase() in asked }.map(::own),
+            WANTED to rolled,
             MINE to own.filter { it.lowercase() !in asked }.map(::own),
             AROUND to around.filter { it.text.lowercase() !in lately },
             OBJECTS to objects.filter { it.text.lowercase() !in ever },

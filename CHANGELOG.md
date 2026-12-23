@@ -3,6 +3,20 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.5.0] - 2026-12-23
+
+### Changed
+- Starting a session is one box: type what you want to learn or draw. AI writes the whole
+  plan, including what to draw. This needs your own OpenAI API key; a random sketch does not.
+- Plans come from OpenAI's GPT-6.1 Terra instead of Claude, for about half a cent each. An
+  Anthropic key saved in 2.4.0 is no longer used.
+
+### Added
+- *Try again* on a plan asks for a different one, and *Try again with Sol* asks a stronger model.
+
+### Removed
+- The ready-made goals.
+
 ## [2.4.0] - 2026-12-23
 
 ### Added
@@ -97,6 +111,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.5.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.5.0
 [2.4.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.4.0
 [2.3.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.3.0
 [2.2.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.2.1

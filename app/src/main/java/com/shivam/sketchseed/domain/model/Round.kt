@@ -33,7 +33,7 @@ data class Round(
     val reminders: List<Int>? = null,
     /** What it practises, in order. Copied in, so a later version cannot rewrite it. */
     val plan: List<PlanStep> = emptyList(),
-    /** What the user said they wanted, in their words or a ready-made goal's. */
+    /** What the user said they wanted, in their words. Before 2.5, perhaps a ready-made goal's. */
     val goal: String = "",
     /** Things to draw that were asked for with this session in mind. */
     val subjects: List<String> = emptyList(),
