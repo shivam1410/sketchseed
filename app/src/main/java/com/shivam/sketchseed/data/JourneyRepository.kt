@@ -71,12 +71,14 @@ class JourneyRepository(
         roundId: Int? = null,
         twist: String? = null,
         redrawOf: Int? = null,
+        photoTakenAt: Long? = null,
     ) = mutate { current ->
         val record = DayRecord.of(prompt, completedAt, photoFileName).copy(
             day = (current.maxOfOrNull { it.day } ?: 0) + 1,
             roundId = roundId,
             twist = twist,
             redrawOf = redrawOf,
+            photoTakenAtEpochSecond = photoTakenAt,
         )
         if (current.any { it.completedOn == record.completedOn }) current else current + record
     }
@@ -91,6 +93,8 @@ class JourneyRepository(
         skill: Skill,
         startsOn: LocalDate,
         watch: Tutorial? = null,
+        title: String = "",
+        reminders: List<Int>? = null,
     ) = mutateRounds { current ->
         if (current.lastOrNull()?.isActive(startsOn) == true) return@mutateRounds current
         current + Round(
@@ -99,17 +103,26 @@ class JourneyRepository(
             skill = skill,
             startedOnEpochDay = startsOn.toEpochDay(),
             watch = watch,
+            title = title.trim().take(Round.MAX_TITLE),
+            reminders = reminders?.let(Round::tidyReminders),
         )
     }
 
     /** Swaps today's prompt for another, while there are shuffles left. */
     suspend fun shuffle(today: LocalDate) = mutateLatestRound { it.shuffled(today) }
 
+    suspend fun setReminders(minutes: List<Int>) =
+        mutateLatestRound { it.copy(reminders = Round.tidyReminders(minutes)) }
+
+    suspend fun renameRound(id: Int, title: String) = mutateRounds { rounds ->
+        rounds.map { if (it.id == id) it.copy(title = title.trim().take(Round.MAX_TITLE)) else it }
+    }
+
     suspend fun stopRound() = mutateLatestRound { it.copy(stopped = true) }
 
     /** Attaches or replaces the sketch photo for an already-finished day. */
-    suspend fun setPhoto(day: Int, photoFileName: String?) = mutate { current ->
-        current.map { if (it.day == day) it.copy(photoFileName = photoFileName) else it }
+    suspend fun setPhoto(day: Int, photoFileName: String?, takenAt: Long? = null) = mutate { current ->
+        current.map { if (it.day == day) it.copy(photoFileName = photoFileName, photoTakenAtEpochSecond = takenAt) else it }
     }
 
     /**

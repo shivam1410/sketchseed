@@ -16,19 +16,21 @@ import com.shivam.sketchseed.backup.AutoBackupScheduler
 import com.shivam.sketchseed.backup.BackupOutcome
 import com.shivam.sketchseed.data.PhotoUsage
 import com.shivam.sketchseed.data.Settings
-import java.time.LocalTime
+import com.shivam.sketchseed.domain.model.Round
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val settings: Settings = Settings(),
+    /** The session running now, whose reminders can be changed here. */
+    val round: Round? = null,
+    val reminderTimes: List<Int> = emptyList(),
     val usage: PhotoUsage = PhotoUsage(),
     val completedCount: Int = 0,
     val busy: Boolean = false,
@@ -74,11 +76,15 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     val uiState: StateFlow<SettingsUiState> = combine(
         container.settingsRepository.settings,
         container.journeyRepository.records.map { it.size },
+        container.journeyRepository.rounds,
         usage,
         combine(busy, driveBusy, notificationsAllowed, ::Flags),
-    ) { settings, completed, photoUsage, flags ->
+    ) { settings, completed, rounds, photoUsage, flags ->
+        val round = rounds.lastOrNull()?.takeIf { it.isActive(container.today()) }
         SettingsUiState(
             settings = settings,
+            round = round,
+            reminderTimes = if (round == null) emptyList() else settings.remindersFor(round),
             usage = photoUsage,
             completedCount = completed,
             busy = flags.busy,
@@ -104,25 +110,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun setRemindersEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            container.settingsRepository.setRemindersEnabled(enabled)
-            val settings = container.settingsRepository.settings.first()
-            if (enabled) container.reminders.schedule(settings) else container.reminders.cancel()
-            notificationsAllowed.value = container.reminders.enabledInSystemSettings
-        }
-    }
-
-    fun setReminderTime(at: LocalTime) {
-        viewModelScope.launch {
-            container.settingsRepository.setReminderTime(at)
-            val settings = container.settingsRepository.settings.first()
-            if (settings.remindersEnabled) container.reminders.schedule(settings)
-        }
-    }
-
-    fun setReminderCue(cue: String) {
-        viewModelScope.launch { container.settingsRepository.setReminderCue(cue) }
+    fun setReminders(minutes: List<Int>) {
+        viewModelScope.launch { container.journeyRepository.setReminders(minutes) }
     }
 
     /** Re-read on resume, since the user may have changed it in system settings. */

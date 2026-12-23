@@ -1,6 +1,8 @@
 package com.shivam.sketchseed.domain.model
 
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import kotlinx.serialization.Serializable
 
 /**
@@ -22,8 +24,13 @@ data class ExtraSketch(
     val title: String = "",
     val photoFileName: String? = null,
     val createdOnEpochDay: Long,
+    /** See [DayRecord.photoTakenAtEpochSecond]. */
+    val photoTakenAtEpochSecond: Long? = null,
 ) {
     val createdOn: LocalDate get() = LocalDate.ofEpochDay(createdOnEpochDay)
+
+    val photoTakenAt: LocalDateTime?
+        get() = photoTakenAtEpochSecond?.let { LocalDateTime.ofEpochSecond(it, 0, ZoneOffset.UTC) }
 
     /** An extra with neither a name nor a picture would be a blank row. */
     val isEmpty: Boolean get() = title.isBlank() && photoFileName == null

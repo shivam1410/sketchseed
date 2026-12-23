@@ -1,6 +1,7 @@
 package com.shivam.sketchseed.notify
 
 import com.shivam.sketchseed.data.Settings
+import com.shivam.sketchseed.domain.model.Round
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -27,6 +28,22 @@ class ReminderTimeTest {
         assertEquals(LocalTime.of(18, 0), Settings().reminderTime)
         assertEquals(LocalTime.of(7, 30), Settings(reminderMinute = 7 * 60 + 30).reminderTime)
         assertEquals(LocalTime.of(23, 59), Settings(reminderMinute = 99_999).reminderTime)
+    }
+
+    @Test
+    fun `a session's own times win, and an older one uses the app-wide time`() {
+        val round = Round(id = 1, lengthDays = 7, startedOnEpochDay = 0)
+
+        assertEquals(listOf(18 * 60), Settings().remindersFor(null))
+        assertEquals(listOf(18 * 60), Settings().remindersFor(round))
+        assertEquals(emptyList<Int>(), Settings(remindersEnabled = false).remindersFor(round))
+        assertEquals(emptyList<Int>(), Settings().remindersFor(round.copy(reminders = emptyList())))
+        assertEquals(listOf(60), Settings().remindersFor(round.copy(reminders = listOf(60))))
+    }
+
+    @Test
+    fun `there are never more than ten, whatever is asked for`() {
+        assertEquals((0..9).toList(), Round.tidyReminders((0..30).reversed() + 5 + 9_999 + -1))
     }
 
     @Test

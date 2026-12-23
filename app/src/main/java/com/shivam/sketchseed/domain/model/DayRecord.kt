@@ -55,6 +55,11 @@ data class DayRecord(
     val twist: String? = null,
     /** The [day] of the earlier sketch this one draws again. */
     val redrawOf: Int? = null,
+    /**
+     * When the photo was taken, according to the photo; null when it did not say.
+     * A local clock reading stored at UTC, like [completedAtEpochSecond].
+     */
+    val photoTakenAtEpochSecond: Long? = null,
 ) {
     val completedOn: LocalDate get() = LocalDate.ofEpochDay(completedOnEpochDay)
 
@@ -72,6 +77,9 @@ data class DayRecord(
 
     /** True when the time was actually recorded rather than assumed. */
     val hasRecordedTime: Boolean get() = completedAtEpochSecond != null
+
+    val photoTakenAt: LocalDateTime?
+        get() = photoTakenAtEpochSecond?.let { LocalDateTime.ofEpochSecond(it, 0, ZoneOffset.UTC) }
 
     companion object {
         fun of(

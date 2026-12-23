@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +36,14 @@ import com.shivam.sketchseed.R
 import com.shivam.sketchseed.domain.model.ExtraSketch
 import com.shivam.sketchseed.ui.components.SectionHeader
 import java.io.File
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+/** Date and time, since a photo's own timestamp is exact. */
+val PHOTO_DATE: DateTimeFormatter =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+
+private val ADDED_DATE: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 /**
  * Everything else drawn on this day.
@@ -125,6 +132,14 @@ private fun ExtraItem(
                 )
             }
         }
+
+        Text(
+            text = extra.photoTakenAt
+                ?.let { stringResource(R.string.photo_taken, it.format(PHOTO_DATE)) }
+                ?: stringResource(R.string.extras_added, extra.createdOn.format(ADDED_DATE)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         if (photo != null) {
             Spacer(Modifier.height(8.dp))

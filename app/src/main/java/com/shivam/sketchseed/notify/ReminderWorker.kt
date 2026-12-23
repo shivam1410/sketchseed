@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import com.shivam.sketchseed.SketchSeedApplication
 import com.shivam.sketchseed.domain.DailyPrompt
 import java.io.IOException
+import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 
 /**
@@ -29,15 +30,15 @@ class ReminderWorker(
             ?: return Result.failure()
 
         val settings = container.settingsRepository.settings.first()
-        if (!settings.remindersEnabled) {
-            Log.i(TAG, "Reminders are switched off")
-            return Result.success()
-        }
+        val round = container.journeyRepository.rounds.first().lastOrNull()
+        val times = settings.remindersFor(round)
+        if (times.isEmpty()) return Result.success()
 
         // A held-back job runs at the next opportunity, which is usually the moment
         // the app is opened — so without this the user taps the icon and is handed a
         // reminder for a time hours gone. Better to say nothing than the wrong thing.
-        val at = settings.reminderTime
+        val minute = inputData.getInt(KEY_MINUTE, times.first())
+        val at = LocalTime.of(minute / 60, minute % 60)
         if (ReminderTime.isStale(at, container.now())) {
             Log.i(TAG, "${ReminderTime.drift(at, container.now()).toMinutes()}min off $at; skipping")
             return Result.success()
@@ -45,7 +46,6 @@ class ReminderWorker(
 
         val today = container.today()
         val records = container.journeyRepository.records.first()
-        val round = container.journeyRepository.rounds.first().lastOrNull()
 
         when {
             round == null || records.any { it.completedOn == today } -> container.reminders.clear()
@@ -58,18 +58,21 @@ class ReminderWorker(
                     return Result.failure()
                 }
                 val daily = DailyPrompt.of(round, records, pack.prompts, today)
-                container.reminders.showPrompt(daily.prompt.text, settings.reminderCue)
+                container.reminders.showPrompt(daily.prompt.text)
             }
 
             // Once, the day after it ran out. Not again: a finished round is not a debt.
-            !round.stopped && today == round.lastDay.plusDays(1) -> container.reminders.showRoundOver()
+            // With several reminders a day, only the first one says it.
+            !round.stopped && today == round.lastDay.plusDays(1) && minute == times.first() ->
+                container.reminders.showRoundOver()
 
             else -> container.reminders.clear()
         }
         return Result.success()
     }
 
-    private companion object {
-        const val TAG = "ReminderWorker"
+    companion object {
+        const val KEY_MINUTE = "minute"
+        private const val TAG = "ReminderWorker"
     }
 }

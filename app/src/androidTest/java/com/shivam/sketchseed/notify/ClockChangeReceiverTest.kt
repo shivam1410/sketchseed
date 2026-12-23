@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkManager
-import com.shivam.sketchseed.data.Settings
 import java.time.LocalDateTime
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -38,7 +37,7 @@ class ClockChangeReceiverTest {
     }
 
     private fun liveWork() =
-        work.getWorkInfosForUniqueWork(SketchReminders.WORK_NAME).get()
+        work.getWorkInfosForUniqueWork(SketchReminders.workName(0)).get()
             .filterNot { it.state.isFinished }
             .single()
 
@@ -58,7 +57,7 @@ class ClockChangeReceiverTest {
 
     @Test
     fun aTimezoneChangeReEnqueuesTheReminder() {
-        reminders.schedule(Settings(), LocalDateTime.now())
+        reminders.schedule(listOf(18 * 60), LocalDateTime.now())
         val before = id()
         val runBefore = nextRun()
         Thread.sleep(GAP_MS)
@@ -75,7 +74,7 @@ class ClockChangeReceiverTest {
 
     @Test
     fun aManualClockChangeAlsoReEnqueues() {
-        reminders.schedule(Settings(), LocalDateTime.now())
+        reminders.schedule(listOf(18 * 60), LocalDateTime.now())
         val before = id()
         Thread.sleep(GAP_MS)
 
@@ -86,7 +85,7 @@ class ClockChangeReceiverTest {
 
     @Test
     fun anUnrelatedBroadcastIsIgnored() {
-        reminders.schedule(Settings(), LocalDateTime.now())
+        reminders.schedule(listOf(18 * 60), LocalDateTime.now())
         val before = id()
         Thread.sleep(GAP_MS)
 

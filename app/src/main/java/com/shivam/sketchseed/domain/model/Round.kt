@@ -27,6 +27,13 @@ data class Round(
     val watch: Tutorial? = null,
     val shuffledOnEpochDay: Long? = null,
     val shuffles: Int = 0,
+    /** What the user called it. Blank for one they left unnamed. */
+    val title: String = "",
+    /**
+     * When to remind, as minutes past midnight; empty for never. Null in a round from
+     * before each had its own times, which uses the one in settings.
+     */
+    val reminders: List<Int>? = null,
 ) {
     /** False only for a hand-edited or damaged backup, whose numbers would crash the maths. */
     val isValid: Boolean
@@ -57,6 +64,12 @@ data class Round(
         /** Enough to dodge a boring subject, too few to spend the evening choosing. */
         const val MAX_SHUFFLES = 3
         const val MAX_DAYS = 365
+        const val MAX_TITLE = 40
+        const val MAX_REMINDERS = 10
+
+        /** Sorted, without repeats, and never more than [MAX_REMINDERS]. */
+        fun tidyReminders(minutes: List<Int>): List<Int> =
+            minutes.filter { it in 0 until 24 * 60 }.distinct().sorted().take(MAX_REMINDERS)
 
         /** The year 2243, which is far enough. */
         private const val MAX_EPOCH_DAY = 100_000L

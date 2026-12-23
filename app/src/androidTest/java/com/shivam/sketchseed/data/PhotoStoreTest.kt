@@ -12,6 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.FileOutputStream
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -121,6 +123,21 @@ class PhotoStoreTest {
             saveAttributes()
         }
         return uri
+    }
+
+    @Test
+    fun aPhotoSaysWhenItWasTakenAndOneWithoutADateSaysNothing() = runTest {
+        val dated = sourceImage(400, 300)
+        ExifInterface(dated.path!!).apply {
+            setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, "2026:12:20 18:45:10")
+            saveAttributes()
+        }
+
+        assertEquals(
+            LocalDateTime.of(2026, 12, 20, 18, 45, 10).toEpochSecond(ZoneOffset.UTC),
+            store.takenAt(dated),
+        )
+        assertNull(store.takenAt(sourceImage(400, 300)))
     }
 
     private fun storedBounds(fileName: String): BitmapFactory.Options {

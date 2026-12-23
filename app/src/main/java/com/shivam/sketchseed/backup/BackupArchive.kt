@@ -164,7 +164,13 @@ class BackupArchive(private val json: Json = appJson) {
                 rounds = roundsJson
                     ?.let { json.decodeFromString(roundsSerializer, it) }
                     ?.filter { it.isValid }
-                    ?.map { round -> round.copy(watch = round.watch?.takeIf { it.isValid }) },
+                    ?.map { round ->
+                        round.copy(
+                            watch = round.watch?.takeIf { it.isValid },
+                            title = round.title.take(Round.MAX_TITLE),
+                            reminders = round.reminders?.let(Round::tidyReminders),
+                        )
+                    },
             )
         } catch (e: SerializationException) {
             throw BackupFormatException("This backup is damaged and cannot be read.", e)

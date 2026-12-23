@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 data class ExtraDraft(
     val title: String = "",
     val photoFileName: String? = null,
+    val photoTakenAt: Long? = null,
     val saving: Boolean = false,
 ) {
     /** A nameless, pictureless extra would just be a blank row. */
@@ -65,6 +66,7 @@ class ExtraSketchEditor(
         scope.launch {
             _draft.update { it?.copy(saving = true) }
             val previous = _draft.value?.photoFileName
+            val takenAt = container.photoStore.takenAt(uri)
             val fileName = container.photoStore.save(uri, target)
 
             if (fileName == null) {
@@ -75,7 +77,7 @@ class ExtraSketchEditor(
 
             // Replacing the photo mid-draft must not strand the old one.
             if (previous != null) container.photoStore.delete(previous)
-            _draft.update { it?.copy(photoFileName = fileName, saving = false) }
+            _draft.update { it?.copy(photoFileName = fileName, photoTakenAt = takenAt, saving = false) }
         }
     }
 
@@ -92,6 +94,7 @@ class ExtraSketchEditor(
                     title = draft.title.trim(),
                     photoFileName = draft.photoFileName,
                     createdOnEpochDay = today().toEpochDay(),
+                    photoTakenAtEpochSecond = draft.photoTakenAt,
                 ),
             )
             _draft.value = null

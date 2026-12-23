@@ -16,6 +16,8 @@ sealed interface TodayMode {
         /** What was drawn in it. */
         val made: List<DayRecord>,
         val totalSketches: Int,
+        /** The latest round however it ended, or null when this is the first. */
+        val previous: Round?,
     ) : TodayMode
 
     /** There is something to draw. */
@@ -52,6 +54,7 @@ sealed interface TodayMode {
                     finished = round?.takeUnless { it.stopped },
                     made = records.filter { round != null && it.roundId == round.id },
                     totalSketches = records.size,
+                    previous = round,
                 )
             }
 

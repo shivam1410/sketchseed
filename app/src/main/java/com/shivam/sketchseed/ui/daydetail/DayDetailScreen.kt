@@ -56,6 +56,8 @@ import com.shivam.sketchseed.ui.components.DifficultyChip
 import com.shivam.sketchseed.ui.components.ThenAndNow
 import com.shivam.sketchseed.ui.extras.ExtraComposer
 import com.shivam.sketchseed.ui.extras.ExtraSketchesSection
+import com.shivam.sketchseed.ui.extras.PHOTO_DATE
+import com.shivam.sketchseed.ui.round.sessionTitle
 import java.io.File
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -124,6 +126,7 @@ fun DayDetailScreen(
             state.record?.let { record ->
                 CompletedDay(
                     record = record,
+                    session = sessionTitle(state.round),
                     photo = record.photoFileName?.let(resolvePhoto),
                     earlierPhoto = state.earlier?.photoFileName?.let(resolvePhoto),
                     savingPhoto = state.savingPhoto,
@@ -162,6 +165,7 @@ fun DayDetailScreen(
 @Composable
 private fun CompletedDay(
     record: DayRecord,
+    session: String,
     photo: File?,
     earlierPhoto: File?,
     savingPhoto: Boolean,
@@ -181,6 +185,11 @@ private fun CompletedDay(
     Spacer(Modifier.height(8.dp))
 
     Text(
+        text = session,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
         text = stringResource(
             R.string.day_detail_completed_on,
             record.completedOn.format(DATE_FORMAT),
@@ -188,6 +197,14 @@ private fun CompletedDay(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+
+    record.photoTakenAt?.let {
+        Text(
+            text = stringResource(R.string.photo_taken, it.format(PHOTO_DATE)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 
     record.twist?.let {
         Spacer(Modifier.height(8.dp))

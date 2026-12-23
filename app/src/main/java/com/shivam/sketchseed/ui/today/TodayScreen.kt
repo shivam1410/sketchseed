@@ -158,7 +158,7 @@ fun TodayScreen(
                     mode = mode,
                     starters = state.starters,
                     saved = state.saved,
-                    initialCue = state.reminderCue,
+                    initialReminders = state.reminderTimes,
                     resolvePhoto = resolvePhoto,
                     onOpenSketch = onOpenDay,
                     onStart = viewModel::startRound,

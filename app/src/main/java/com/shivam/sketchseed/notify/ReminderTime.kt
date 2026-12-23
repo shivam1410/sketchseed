@@ -5,19 +5,17 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * When the daily reminder is due, and when it has come too late to be useful.
+ * When a daily reminder is due, and when it has come too late to be useful.
  *
- * There is one a day. Three were easy to stop seeing; one that lands on a moment
- * already in the day, like the end of dinner, has something to hold on to. The time
- * itself lives in [com.shivam.sketchseed.data.Settings].
+ * The times themselves belong to the round; see [com.shivam.sketchseed.domain.model.Round].
  */
 object ReminderTime {
 
     /**
      * How far a run may drift from its slot and still be worth posting.
      *
-     * A nudge an hour late is still a nudge. "After dinner" arriving at breakfast
-     * is a different message entirely.
+     * A nudge an hour late is still a nudge. One from last night
+     * arriving at breakfast is a different message entirely.
      */
     val TOLERANCE: Duration = Duration.ofHours(2)
 

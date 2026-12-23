@@ -41,9 +41,8 @@ class ClockChangeReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
                 val settings = container.settingsRepository.settings.first()
-                if (!settings.remindersEnabled) return@launch
-
-                container.reminders.schedule(settings)
+                val round = container.journeyRepository.rounds.first().lastOrNull()
+                container.reminders.schedule(settings.remindersFor(round))
                 Log.i(TAG, "Re-anchored reminders after ${intent.action}")
             } catch (e: Exception) {
                 // Never let a broadcast take the app down; the next launch reschedules.

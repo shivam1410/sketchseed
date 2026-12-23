@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
-import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import android.util.Log
@@ -38,14 +37,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -53,7 +49,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -67,10 +62,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shivam.sketchseed.BuildConfig
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.data.Settings
+import com.shivam.sketchseed.ui.components.ReminderTimes
 import com.shivam.sketchseed.ui.components.SectionHeader
+import com.shivam.sketchseed.ui.round.sessionTitle
 import com.shivam.sketchseed.update.UpdateChecker
-import java.time.LocalTime
-import java.util.Calendar
 
 private const val TAG = "SettingsScreen"
 
@@ -144,8 +139,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmingReset by remember { mutableStateOf(false) }
-    var editingTime by remember { mutableStateOf(false) }
-    var editingCue by remember { mutableStateOf(false) }
 
     // The user may flip notifications in system settings and come straight back.
     // The update check rides along: this is the moment the screen is in front of
@@ -344,47 +337,25 @@ fun SettingsScreen(
             // ── Reminders ────────────────────────────────────────────────────
             SectionHeader(stringResource(R.string.settings_reminders_header))
 
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_reminders_title)) },
-                supportingContent = {
-                    Text(stringResource(R.string.settings_reminders_summary))
-                },
-                trailingContent = {
-                    Switch(
-                        checked = state.settings.remindersEnabled,
-                        onCheckedChange = viewModel::setRemindersEnabled,
-                    )
-                },
-            )
-
-            if (state.settings.remindersEnabled) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_reminder_time)) },
-                    trailingContent = {
-                        TextButton(onClick = { editingTime = true }) {
-                            Text(
-                                text = formatTime(state.settings.reminderTime),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    },
+            val round = state.round
+            if (round == null) {
+                Text(
+                    text = stringResource(R.string.settings_reminders_no_session),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_reminder_cue)) },
-                    trailingContent = {
-                        TextButton(onClick = { editingCue = true }) {
-                            Text(
-                                text = state.settings.reminderCue
-                                    .ifBlank { stringResource(R.string.settings_reminder_cue_none) },
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                    },
+            } else {
+                Text(
+                    text = stringResource(R.string.settings_reminders_summary, sessionTitle(round)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(8.dp))
+                ReminderTimes(times = state.reminderTimes, onChange = viewModel::setReminders)
             }
 
-            // Saying so beats a toggle that looks on while nothing arrives.
-            if (state.settings.remindersEnabled && !state.notificationsAllowed) {
+            // Saying so beats a list of times at which nothing arrives.
+            if (state.reminderTimes.isNotEmpty() && !state.notificationsAllowed) {
                 Text(
                     text = stringResource(R.string.settings_reminders_blocked),
                     style = MaterialTheme.typography.bodySmall,
@@ -506,28 +477,6 @@ fun SettingsScreen(
                 TextButton(onClick = { confirmingRestore = false }) {
                     Text(stringResource(R.string.cancel))
                 }
-            },
-        )
-    }
-
-    if (editingTime) {
-        ReminderTimePicker(
-            initial = state.settings.reminderTime,
-            onDismiss = { editingTime = false },
-            onConfirm = { at ->
-                viewModel.setReminderTime(at)
-                editingTime = false
-            },
-        )
-    }
-
-    if (editingCue) {
-        ReminderCueDialog(
-            initial = state.settings.reminderCue,
-            onDismiss = { editingCue = false },
-            onConfirm = { cue ->
-                viewModel.setReminderCue(cue)
-                editingCue = false
             },
         )
     }
@@ -737,74 +686,4 @@ private fun openAppNotificationSettings(context: Context) {
         }
     }
     Log.w(TAG, "No notification settings screen could be opened")
-}
-
-/** Localised clock time, so 18:00 or 6:00 PM depending on the phone. */
-@Composable
-private fun formatTime(at: LocalTime): String {
-    val context = LocalContext.current
-    val calendar = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, at.hour)
-        set(Calendar.MINUTE, at.minute)
-    }
-    return DateFormat.getTimeFormat(context).format(calendar.time)
-}
-
-/** Wraps Material's time picker in a dialog, since it does not ship as one. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ReminderTimePicker(
-    initial: LocalTime,
-    onDismiss: () -> Unit,
-    onConfirm: (LocalTime) -> Unit,
-) {
-    val state = rememberTimePickerState(
-        initialHour = initial.hour,
-        initialMinute = initial.minute,
-        is24Hour = DateFormat.is24HourFormat(LocalContext.current),
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_reminder_pick)) },
-        text = { TimePicker(state = state) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
-                Text(stringResource(R.string.settings_reminder_set))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
-}
-
-@Composable
-private fun ReminderCueDialog(
-    initial: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var cue by rememberSaveable { mutableStateOf(initial) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_reminder_cue)) },
-        text = {
-            OutlinedTextField(
-                value = cue,
-                onValueChange = { cue = it.take(Settings.MAX_CUE) },
-                placeholder = { Text(stringResource(R.string.round_cue_hint)) },
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(cue) }) {
-                Text(stringResource(R.string.settings_reminder_set))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        },
-    )
 }

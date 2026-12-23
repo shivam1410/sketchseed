@@ -5,6 +5,7 @@ import com.shivam.sketchseed.backup.AutoBackupScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectIndexed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -31,20 +32,22 @@ class SketchSeedApplication : Application() {
     }
 
     /**
-     * Keeps the daily reminders queued.
+     * Keeps the daily reminders in step with the round they belong to.
      *
-     * Re-scheduling on every launch is harmless — the work is unique —
-     * and it repairs the case where WorkManager's queue was cleared by the system
-     * or an app upgrade.
+     * Watching rather than calling the scheduler from each screen, so starting a round,
+     * changing its times and restoring a backup are all covered. Re-scheduling on every
+     * launch is harmless, and repairs a queue the system or an app upgrade cleared.
      */
     private fun scheduleReminders() {
         scope.launch {
-            val settings = container.settingsRepository.settings.first()
-            if (settings.remindersEnabled) {
-                container.reminders.schedule(settings)
-            } else {
-                container.reminders.cancel()
-            }
+            combine(
+                container.settingsRepository.settings,
+                container.journeyRepository.rounds,
+            ) { settings, rounds -> settings.remindersFor(rounds.lastOrNull()) }
+                .distinctUntilChanged()
+                .collectIndexed { index, times ->
+                    container.reminders.schedule(times, sparingDue = index == 0)
+                }
         }
     }
 

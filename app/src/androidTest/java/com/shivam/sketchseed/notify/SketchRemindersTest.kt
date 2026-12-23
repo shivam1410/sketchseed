@@ -9,11 +9,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.shivam.sketchseed.data.Settings
+import com.shivam.sketchseed.domain.model.Round
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,7 +60,7 @@ class SketchRemindersTest {
      */
     private fun drift(): Long {
         val at = System.currentTimeMillis()
-        val live = work.getWorkInfosForUniqueWork(SketchReminders.WORK_NAME).get()
+        val live = work.getWorkInfosForUniqueWork(SketchReminders.workName(0)).get()
             .single { !it.state.isFinished }
         return (live.nextScheduleTimeMillis - at) - live.initialDelayMillis
     }
@@ -73,10 +75,10 @@ class SketchRemindersTest {
         // The gap is load-bearing. Under the old UPDATE policy the anchor stayed
         // put, so the second schedule came out exactly this much early; with the
         // two calls back to back the error would be milliseconds and invisible.
-        reminders.schedule(Settings(), LocalDateTime.now())
+        reminders.schedule(listOf(18 * 60), LocalDateTime.now())
         assertOnTime()
         Thread.sleep(GAP_MS)
-        reminders.schedule(Settings(), LocalDateTime.now())
+        reminders.schedule(listOf(18 * 60), LocalDateTime.now())
         assertOnTime()
     }
 
@@ -87,13 +89,13 @@ class SketchRemindersTest {
         val now = LocalDateTime.now().withSecond(37)
         val target = now.toLocalTime().plusMinutes(90)
 
-        reminders.schedule(Settings(reminderMinute = target.hour * 60 + target.minute), now)
+        reminders.schedule(listOf(target.hour * 60 + target.minute), now)
 
         assertOnTime()
     }
 
     @Test
-    fun theOtherTwoRemindersAnUpgradeLeavesBehindAreCancelled() {
+    fun theRemindersAnUpgradeLeavesBehindAreCancelled() {
         SketchReminders.RETIRED_WORK_NAMES.forEach {
             work.enqueueUniquePeriodicWork(
                 it,
@@ -104,11 +106,40 @@ class SketchRemindersTest {
             ).result.get()
         }
 
-        reminders.schedule(Settings())
+        reminders.schedule(listOf(18 * 60))
 
         SketchReminders.RETIRED_WORK_NAMES.forEach { name ->
             assertTrue(work.getWorkInfosForUniqueWork(name).get().all { it.state.isFinished })
         }
+    }
+
+    @Test
+    fun thereIsOneJobPerTimeAndDroppingTimesDropsTheirJobs() {
+        fun live() = (0 until Round.MAX_REMINDERS).count { index ->
+            work.getWorkInfosForUniqueWork(SketchReminders.workName(index)).get()
+                .any { !it.state.isFinished }
+        }
+
+        reminders.schedule((1..10).map { it * 60 })
+        assertEquals(10, live())
+        reminders.schedule(listOf(9 * 60, 20 * 60))
+        assertEquals(2, live())
+        reminders.schedule(emptyList())
+        assertEquals(0, live())
+    }
+
+    @Test
+    fun launchingRefreshesAReminderThatIsNotDueYet() {
+        val later = LocalTime.now().plusHours(3)
+        val times = listOf(later.hour * 60 + later.minute)
+        fun id() = work.getWorkInfosForUniqueWork(SketchReminders.workName(0)).get()
+            .single { !it.state.isFinished }.id
+
+        reminders.schedule(times)
+        val before = id()
+        reminders.schedule(times, sparingDue = true)
+
+        assertNotEquals(before, id())
     }
 
     @Test
@@ -147,10 +178,10 @@ class SketchRemindersTest {
 
     @Test
     fun cancellingLeavesNoScheduledWorkBehind() {
-        reminders.schedule(Settings(), LocalDateTime.now())
+        reminders.schedule(listOf(18 * 60), LocalDateTime.now())
         reminders.cancel()
 
-        val infos = work.getWorkInfosForUniqueWork(SketchReminders.WORK_NAME).get()
+        val infos = work.getWorkInfosForUniqueWork(SketchReminders.workName(0)).get()
         assertTrue("live work after cancel", infos.all { it.state.isFinished })
     }
 

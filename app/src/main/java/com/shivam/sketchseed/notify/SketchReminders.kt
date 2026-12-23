@@ -9,20 +9,24 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import androidx.annotation.WorkerThread
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.shivam.sketchseed.MainActivity
 import com.shivam.sketchseed.R
-import com.shivam.sketchseed.data.Settings
+import com.shivam.sketchseed.domain.model.Round
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 
 /**
- * Posts and schedules the daily reminder.
+ * Posts and schedules the daily reminders.
  *
  * Everything that needs a Context lives here so the rest of the app can reach
  * reminders through the container without holding one.
@@ -65,12 +69,8 @@ class SketchReminders(private val context: Context) {
     }
 
     /** Nudges about [subject]. The words are small on purpose: two minutes is the whole ask. */
-    fun showPrompt(subject: String, cue: String) = post(
-        title = if (cue.isBlank()) {
-            context.getString(R.string.reminder_title)
-        } else {
-            context.getString(R.string.reminder_title_after, cue)
-        },
+    fun showPrompt(subject: String) = post(
+        title = context.getString(R.string.reminder_title),
         text = context.getString(R.string.reminder_body, subject),
     )
 
@@ -119,22 +119,50 @@ class SketchReminders(private val context: Context) {
     // ── Scheduling ───────────────────────────────────────────────────────────
 
     /**
-     * Queues the reminder as daily repeating work, clearing out the old extra two.
+     * Queues one daily repeating job for each of [minutes] past midnight, replacing
+     * whatever was queued before. An empty list leaves nothing.
      *
      * WorkManager rather than exact alarms: a drawing reminder is fine arriving a
      * few minutes late, and this survives reboots and Doze without needing the
      * exact-alarm permission that Android now guards closely.
+     *
+     * [sparingDue] leaves alone a reminder that is running or waiting to. Launch needs
+     * it: WorkManager starts the app in order to run the job, so replacing everything at
+     * launch would cancel the very reminder that caused it.
      */
-    fun schedule(settings: Settings, now: LocalDateTime = LocalDateTime.now()) {
+    @WorkerThread
+    fun schedule(
+        minutes: List<Int>,
+        now: LocalDateTime = LocalDateTime.now(),
+        sparingDue: Boolean = false,
+    ) {
         ensureChannel()
         val work = WorkManager.getInstance(context)
         RETIRED_WORK_NAMES.forEach(work::cancelUniqueWork)
 
+        repeat(Round.MAX_REMINDERS) { index ->
+            val minute = minutes.getOrNull(index)
+            when {
+                minute == null -> work.cancelUniqueWork(workName(index))
+                sparingDue && work.isDue(index) -> Unit
+                else -> work.enqueue(index, minute, now)
+            }
+        }
+    }
+
+    private fun WorkManager.isDue(index: Int): Boolean =
+        getWorkInfosForUniqueWork(workName(index)).get().any {
+            it.state == WorkInfo.State.RUNNING ||
+                !it.state.isFinished && it.nextScheduleTimeMillis <= System.currentTimeMillis()
+        }
+
+    private fun WorkManager.enqueue(index: Int, minute: Int, now: LocalDateTime) {
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+            .setInputData(workDataOf(ReminderWorker.KEY_MINUTE to minute))
             // Milliseconds, not minutes: Duration.toMinutes() truncates, which
             // fired every reminder up to 59 seconds early.
             .setInitialDelay(
-                ReminderTime.initialDelay(settings.reminderTime, now).toMillis(),
+                ReminderTime.initialDelay(LocalTime.of(minute / 60, minute % 60), now).toMillis(),
                 TimeUnit.MILLISECONDS,
             )
             .build()
@@ -147,8 +175,8 @@ class SketchReminders(private val context: Context) {
         // created, and it fired early by exactly that gap. Re-enqueueing resets the
         // anchor, and is harmless: ReminderWorker decides whether to notify when it
         // runs.
-        work.enqueueUniquePeriodicWork(
-            WORK_NAME,
+        enqueueUniquePeriodicWork(
+            workName(index),
             ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             request,
         )
@@ -156,7 +184,7 @@ class SketchReminders(private val context: Context) {
 
     fun cancel() {
         val work = WorkManager.getInstance(context)
-        (RETIRED_WORK_NAMES + WORK_NAME).forEach(work::cancelUniqueWork)
+        (RETIRED_WORK_NAMES + List(Round.MAX_REMINDERS, ::workName)).forEach(work::cancelUniqueWork)
         clear()
     }
 
@@ -171,9 +199,9 @@ class SketchReminders(private val context: Context) {
 
         const val NOTIFICATION_ID = 1001
 
-        const val WORK_NAME = "sketchseed-reminder-evening"
+        fun workName(index: Int) = "sketchseed-reminder-$index"
 
-        /** The other two of the three reminders older versions scheduled. */
-        val RETIRED_WORK_NAMES = listOf("sketchseed-reminder-morning", "sketchseed-reminder-night")
+        /** The fixed reminders older versions scheduled. */
+        val RETIRED_WORK_NAMES = listOf("morning", "evening", "night").map { "sketchseed-reminder-$it" }
     }
 }

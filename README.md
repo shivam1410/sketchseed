@@ -1,6 +1,6 @@
 # Sketch Seed
 
-A small drawing habit app for Android. Pick a round of 7, 21 or 30 days, get one thing
+A small drawing habit app for Android. Pick a session of 7, 21 or 30 days, get one thing
 to draw each day, photograph it, done.
 
 The app never asks *"what do you want to draw today?"* — deciding is the part that
@@ -8,11 +8,11 @@ kills the habit. It says *"here's today's sketch"* and gets out of the way.
 
 <p align="center">
   <img src="docs/screenshots/01-today.png" width="30%" alt="Today: the sketch number, one prompt, an exercise to draw it with, and a two-minute timer">
-  <img src="docs/screenshots/02-journey.png" width="30%" alt="Journey: how many sketches and rounds so far, over a grid of everything drawn">
-  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a round: how long, and a Start button">
+  <img src="docs/screenshots/02-journey.png" width="30%" alt="Journey: how many sketches and sessions so far, over everything drawn, grouped by session">
+  <img src="docs/screenshots/03-round.png" width="30%" alt="Choosing a session: a title, how long, reminder times, and a Start button">
 </p>
 <p align="center">
-  <em>Today · Journey · Choosing a round</em>
+  <em>Today · Journey · Choosing a session</em>
 </p>
 
 ## How it works
@@ -21,15 +21,15 @@ It used to be a hundred days in a fixed order, with a streak. That design has a 
 a week and the app greets you with a number of days to catch up on, which is a good reason
 not to open it. So the hundred days, the streak, the padlocks and the catch-up list are gone.
 
-**A round is a short promise.** 7, 21, 30 or any number of days up to a year. It runs on the
-calendar and ends when it ends, drawn or not. Then the app shows what you made and offers
+**A session is a short promise.** 7, 21, 30 or any number of days up to a year. It runs on the
+calendar and ends when it ends, drawn or not. Give it a title or leave it as *Session 3*. Then the app shows what you made and offers
 another.
 
 **A missed day just passes.** Nothing piles up and nothing mentions it. After three days
 away it says *welcome back* and gives you the next prompt.
 
 **The only number goes up.** *Sketch 21* is your twenty-first sketch, whenever you drew it.
-Sketches from before rounds existed are kept and counted.
+Sketches from before sessions existed are kept and counted, under *100 days of sketching*.
 
 **Two minutes counts.** There is a two-minute timer if starting is the hard part. It is a
 way in, not a rule: ignoring it changes nothing.
@@ -41,10 +41,10 @@ If it bores you, shuffle: three times a day, which is enough to dodge a dull one
 to spend the evening choosing. Subjects rated hard wait until you have 30 sketches.
 
 Each comes with one small exercise, such as *don't lift the pencil* or *only the shadows*.
-A round can practise lines, shapes, proportion or shading, or mix them. The object changes
+A session can practise lines, shapes, proportion or shading, or mix them. The object changes
 every day and the skill repeats, which is what makes it practice rather than a list.
 
-The prompt is worked out from the round, the date and the shuffles used, never stored. The
+The prompt is worked out from the session, the date and the shuffles used, never stored. The
 reminder and the screen arrive at the same answer without either writing anything down.
 
 **Every tenth sketch is an old one again.** The app brings back the earliest sketch that has
@@ -62,11 +62,13 @@ decided once, when it's written, and never re-derived.
 ## What's in it
 
 - **Today** — the prompt, its exercise, the timer, reference photos, and *photograph it and
-  finish*. When no round is running, this is where you pick one.
-- **Journey** — everything you have drawn, newest first.
-- **Sketch detail** — one sketch, when and how you drew it, and anything extra from that day.
+  finish*. When no session is running, this is where you pick one.
+- **Journey** — everything you have drawn, newest first, under the session it was drawn in.
+  A session can be renamed here.
+- **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
+  if the photo says so, and anything extra from that day.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.
-- **Settings** — the reminder, Drive backup, export and import, the update check, and delete.
+- **Settings** — this session's reminders, Drive backup, export and import, the update check, and delete.
 
 ## Reference photos
 
@@ -97,7 +99,7 @@ Saving never waits for the network. The title comes from YouTube's public oEmbed
 afterwards; share something offline and it is named the next time you open the screen.
 
 Eleven hand-picked tutorials come with the app, in `assets/tutorials.json`. Any
-tutorial, bundled or your own, can be attached to a round, and then sits beside each day's prompt:
+tutorial, bundled or your own, can be attached to a session, and then sits beside each day's prompt:
 watch this, then draw for two minutes.
 
 ## Capturing a sketch
@@ -132,7 +134,7 @@ cheaper option — no account, no code — but it caps at 25 MB and silently dro
 everything past it, it resets whenever the signing key changes, and the user can
 neither trigger it nor see whether it worked.
 
-Backed up: every sketch with its photo, prompt, exercise and date, the extras, your rounds,
+Backed up: every sketch with its photo, prompt, exercise and date, the extras, your sessions,
 and your saved tutorials. Automatic backups start once you have drawn something. Older
 backups still restore; one from before tutorials existed leaves those on this phone alone.
 
@@ -160,19 +162,18 @@ no account, no Drive scope, restorable into any build.
 
 ## Reminders
 
-One nudge a day, on by default, at 6pm until you change it. There used to be three, and three
-are easy to stop seeing. One tied to something you already do works better, so a round asks
-what you will draw right after and the notification says it back: *After dinner: two minutes
-of drawing?*
+Each session has its own, from none to ten a day. You pick the times when you start it, and
+can change them in Settings while it runs. A new session starts with the last one's times;
+the first gets a single one at 6pm.
 
 **Nothing arrives once you have drawn.** That is decided when the reminder fires, not by
 cancelling anything when you finish, so it holds however the day played out. The day after a
-round runs out it says so, once, and then stays quiet until you start another.
+session runs out it says so, once, and then stays quiet until you start another.
 
 WorkManager rather than exact alarms. A drawing reminder is fine arriving a few minutes
 late, and this survives reboots and Doze without the exact-alarm permission Android now
 guards closely. Denying the notification permission costs only the reminders; Settings
-says so plainly rather than showing a toggle that looks on while nothing arrives.
+says so plainly rather than listing times at which nothing arrives.
 
 **A nudge more than two hours from its time is dropped.** Inexactness is the price of
 not using exact alarms, but Doze, battery saver or an app upgrade can hold a job for
@@ -282,10 +283,10 @@ Single-module Kotlin app.
 ### Layout
 
 ```
-domain/     pure Kotlin — rounds, the day's prompt, models (unit tested)
+domain/     pure Kotlin — sessions, the day's prompt, models (unit tested)
 data/       DataStore repositories, prompt pack loading, photo storage
 backup/     Drive client, archive format, restore
-notify/     the daily reminder and its timing
+notify/     the daily reminders and their timing
 references/ Openverse search and photo credits
 tutorials/  YouTube links, their titles, and the bundled ones
 update/     release check, version comparison, APK verification (unit tested)
@@ -293,7 +294,7 @@ ui/         Compose screens, one package per screen
 ```
 
 `domain/` has no Android dependencies, which is why the rules that matter — when a
-round ends, what comes up next, and when an old sketch returns — are covered by fast JVM tests. The same
+session ends, what comes up next, and when an old sketch returns — are covered by fast JVM tests. The same
 applies to the parts of `update/` that decide anything: version comparison, reading the
 releases feed, the check interval, and the digest check are all plain Kotlin, and the
 feed parser is pinned against a reply GitHub really sent so an upstream rename shows up

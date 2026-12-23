@@ -12,6 +12,7 @@ import com.shivam.sketchseed.AppContainer
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.SketchSeedApplication
 import com.shivam.sketchseed.domain.model.DayRecord
+import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.ui.extras.ExtraSketchEditor
 import com.shivam.sketchseed.ui.journey.numbered
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,8 @@ data class DayDetailUiState(
     /** Which sketch this was, counting from the first. */
     val number: Int = 0,
     val record: DayRecord? = null,
+    /** The session it was drawn in, or null for one from before sessions. */
+    val round: Round? = null,
     /** The one it drew again, if it did. */
     val earlier: DayRecord? = null,
     val savingPhoto: Boolean = false,
@@ -59,13 +62,15 @@ class DayDetailViewModel(
 
     val uiState: StateFlow<DayDetailUiState> = combine(
         container.journeyRepository.records,
+        container.journeyRepository.rounds,
         transient,
-    ) { records, flags ->
+    ) { records, rounds, flags ->
         val sketch = records.numbered().firstOrNull { it.record.day == day }
         DayDetailUiState(
             loading = false,
             number = sketch?.number ?: 0,
             record = sketch?.record,
+            round = rounds.firstOrNull { it.id == sketch?.record?.roundId },
             earlier = records.firstOrNull { it.day == sketch?.record?.redrawOf },
             savingPhoto = flags.savingPhoto,
             errorMessage = flags.errorMessage,
@@ -80,13 +85,14 @@ class DayDetailViewModel(
         viewModelScope.launch {
             savingPhoto.value = true
             try {
+                val takenAt = container.photoStore.takenAt(uri)
                 val fileName = container.photoStore.save(uri, day)
                 if (fileName == null) {
                     errorMessage.value = R.string.photo_save_failed
                     return@launch
                 }
                 uiState.value.record?.photoFileName?.let { container.photoStore.delete(it) }
-                container.journeyRepository.setPhoto(day, fileName)
+                container.journeyRepository.setPhoto(day, fileName, takenAt)
             } finally {
                 savingPhoto.value = false
             }

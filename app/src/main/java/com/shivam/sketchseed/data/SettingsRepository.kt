@@ -8,7 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
+import com.shivam.sketchseed.domain.model.Round
 import java.io.IOException
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
@@ -39,16 +39,17 @@ data class Settings(
      * parse and no locale to get wrong.
      */
     val reminderMinute: Int = DEFAULT_REMINDER_MINUTE,
-    /** What drawing comes right after, such as "dinner". Blank when not said. */
-    val reminderCue: String = "",
 ) {
+    /** Those [round] asks for, or the single app-wide one from before rounds had their own. */
+    fun remindersFor(round: Round?): List<Int> = round?.reminders
+        ?: if (remindersEnabled) listOf(reminderTime.toSecondOfDay() / 60) else emptyList()
+
     /** Clamped so a corrupt or out-of-range value cannot crash the scheduler. */
     val reminderTime: LocalTime
         get() = reminderMinute.coerceIn(0, 24 * 60 - 1).let { LocalTime.of(it / 60, it % 60) }
 
     companion object {
         const val DEFAULT_REMINDER_MINUTE = 18 * 60
-        const val MAX_CUE = 30
     }
 }
 
@@ -71,21 +72,8 @@ class SettingsRepository(
                 autoDriveBackup = prefs[KEY_AUTO_DRIVE_BACKUP] ?: true,
                 remindersEnabled = prefs[KEY_REMINDERS] ?: true,
                 reminderMinute = prefs[KEY_REMINDER_MINUTE] ?: Settings.DEFAULT_REMINDER_MINUTE,
-                reminderCue = prefs[KEY_REMINDER_CUE].orEmpty(),
             )
         }
-
-    suspend fun setRemindersEnabled(enabled: Boolean) {
-        dataStore.edit { it[KEY_REMINDERS] = enabled }
-    }
-
-    suspend fun setReminderTime(at: LocalTime) {
-        dataStore.edit { it[KEY_REMINDER_MINUTE] = at.hour * 60 + at.minute }
-    }
-
-    suspend fun setReminderCue(cue: String) {
-        dataStore.edit { it[KEY_REMINDER_CUE] = cue.trim().take(Settings.MAX_CUE) }
-    }
 
     suspend fun setAutoDriveBackup(enabled: Boolean) {
         dataStore.edit { it[KEY_AUTO_DRIVE_BACKUP] = enabled }
@@ -108,6 +96,5 @@ class SettingsRepository(
 
         /** Named for the middle of the three reminders there used to be, whose time it keeps. */
         val KEY_REMINDER_MINUTE = intPreferencesKey("reminder_minute_evening")
-        val KEY_REMINDER_CUE = stringPreferencesKey("reminder_cue")
     }
 }

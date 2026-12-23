@@ -40,7 +40,8 @@ data class TodayUiState(
     /** Everything a round could have attached to it: the bundled ones and the user's own. */
     val starters: List<StarterTutorial> = emptyList(),
     val saved: List<Tutorial> = emptyList(),
-    val reminderCue: String = "",
+    /** What a new round starts with: the same times as the last one. */
+    val reminderTimes: List<Int> = emptyList(),
     val savingPhoto: Boolean = false,
     @param:StringRes val errorMessage: Int? = null,
 )
@@ -113,7 +114,7 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
                 ?.takeIf { it.subject == (mode as? TodayMode.Draw)?.daily?.prompt?.text },
             starters = content.starters,
             saved = saved,
-            reminderCue = settings.reminderCue,
+            reminderTimes = settings.remindersFor((mode as? TodayMode.Choose)?.previous),
             savingPhoto = flags.savingPhoto,
             errorMessage = flags.errorMessage,
         )
@@ -134,13 +135,14 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val now = today.value
             val drawnToday = container.journeyRepository.records.first().any { it.completedOn == now }
-            container.settingsRepository.setReminderCue(choice.cue)
             container.journeyRepository.startRound(
                 lengthDays = choice.days,
                 skill = choice.skill,
                 // Today is already spent, so it should not come out of the new round.
                 startsOn = if (drawnToday) now.plusDays(1) else now,
                 watch = choice.watch,
+                title = choice.title,
+                reminders = choice.reminders,
             )
         }
     }
@@ -193,8 +195,9 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
                 // load again rather than drop the photo that finishes the day.
                 when (val mode = mode.first { it !is TodayMode.Loading }) {
                     is TodayMode.Draw -> {
+                        val takenAt = container.photoStore.takenAt(uri)
                         val fileName = container.photoStore.save(uri, mode.number)
-                        complete(mode, fileName)
+                        complete(mode, fileName, takenAt.takeIf { fileName != null })
                         if (fileName == null) showError(R.string.photo_save_failed)
                     }
 
@@ -208,7 +211,11 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private suspend fun complete(draw: TodayMode.Draw, photoFileName: String?) {
+    private suspend fun complete(
+        draw: TodayMode.Draw,
+        photoFileName: String?,
+        photoTakenAt: Long? = null,
+    ) {
         container.journeyRepository.complete(
             prompt = draw.daily.prompt,
             completedAt = container.now(),
@@ -218,11 +225,13 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
                 .getStringArray(draw.daily.skill.twists)
                 .let { it[draw.daily.twistSeed % it.size] },
             redrawOf = draw.daily.redrawOf?.day,
+            photoTakenAt = photoTakenAt,
         )
         container.reminders.clear()
     }
 
     private suspend fun replacePhoto(rest: TodayMode.Rest, uri: Uri) {
+        val takenAt = container.photoStore.takenAt(uri)
         val fileName = container.photoStore.save(uri, rest.finished.day)
         if (fileName == null) {
             showError(R.string.photo_save_failed)
@@ -230,7 +239,7 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
         }
         // Replace, so an old photo does not linger on disk.
         rest.finished.photoFileName?.let { container.photoStore.delete(it) }
-        container.journeyRepository.setPhoto(rest.finished.day, fileName)
+        container.journeyRepository.setPhoto(rest.finished.day, fileName, takenAt)
     }
 
     private fun showError(@StringRes message: Int) = update { it.copy(errorMessage = message) }

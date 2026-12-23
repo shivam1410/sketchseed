@@ -40,19 +40,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
-import com.shivam.sketchseed.data.Settings
 import com.shivam.sketchseed.domain.model.DayRecord
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.domain.model.Skill
 import com.shivam.sketchseed.tutorials.StarterTutorial
 import com.shivam.sketchseed.tutorials.Tutorial
+import com.shivam.sketchseed.ui.components.ReminderTimes
 import com.shivam.sketchseed.ui.components.SectionHeader
 import com.shivam.sketchseed.ui.today.TodayMode
 import com.shivam.sketchseed.ui.tutorials.TutorialRow
 import java.io.File
 
 /** What someone settled on for their next round. */
-data class RoundChoice(val days: Int, val skill: Skill, val watch: Tutorial?, val cue: String)
+data class RoundChoice(
+    val title: String,
+    val days: Int,
+    val reminders: List<Int>,
+    val skill: Skill,
+    val watch: Tutorial?,
+)
 
 private val LENGTHS = listOf(7, 21, 30)
 
@@ -62,7 +68,7 @@ fun ChooseRoundBlock(
     mode: TodayMode.Choose,
     starters: List<StarterTutorial>,
     saved: List<Tutorial>,
-    initialCue: String,
+    initialReminders: List<Int>,
     resolvePhoto: (String) -> File?,
     onOpenSketch: (Int) -> Unit,
     onStart: (RoundChoice) -> Unit,
@@ -70,6 +76,11 @@ fun ChooseRoundBlock(
     Spacer(Modifier.height(32.dp))
 
     if (mode.finished != null) {
+        Text(
+            text = sessionTitle(mode.finished),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         RoundSummary(mode.made, resolvePhoto, onOpenSketch)
         Spacer(Modifier.height(40.dp))
     }
@@ -104,7 +115,7 @@ fun ChooseRoundBlock(
     }
 
     Spacer(Modifier.height(28.dp))
-    RoundForm(starters, saved, initialCue, onStart)
+    RoundForm((mode.previous?.id ?: 0) + 1, starters, saved, initialReminders, onStart)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -156,16 +167,18 @@ private fun RoundSummary(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RoundForm(
+    number: Int,
     starters: List<StarterTutorial>,
     saved: List<Tutorial>,
-    initialCue: String,
+    initialReminders: List<Int>,
     onStart: (RoundChoice) -> Unit,
 ) {
     var days by rememberSaveable { mutableStateOf<Int?>(LENGTHS.first()) }
     var custom by rememberSaveable { mutableStateOf("") }
     var skill by rememberSaveable { mutableStateOf(Skill.MIX) }
     var watchId by rememberSaveable { mutableStateOf<String?>(null) }
-    var cue by rememberSaveable(initialCue) { mutableStateOf(initialCue) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var reminders by rememberSaveable { mutableStateOf(initialReminders) }
     var showMore by rememberSaveable { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
 
@@ -176,6 +189,16 @@ private fun RoundForm(
     val length = days ?: custom.toIntOrNull()?.takeIf { it in 1..Round.MAX_DAYS }
 
     Column(Modifier.fillMaxWidth()) {
+        SectionHeader(stringResource(R.string.round_title_header))
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it.take(Round.MAX_TITLE) },
+            placeholder = { Text(stringResource(R.string.session_untitled, number)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(Modifier.height(20.dp))
         SectionHeader(stringResource(R.string.round_days_header))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LENGTHS.forEach { option ->
@@ -201,7 +224,11 @@ private fun RoundForm(
             )
         }
 
-        // Folded away: the length is the only thing anyone has to decide to begin.
+        Spacer(Modifier.height(20.dp))
+        SectionHeader(stringResource(R.string.settings_reminders_header))
+        ReminderTimes(times = reminders, onChange = { reminders = it })
+
+        // Folded away: none of it needs deciding to begin.
         TextButton(onClick = { showMore = !showMore }) {
             Text(stringResource(if (showMore) R.string.round_fewer_options else R.string.round_more_options))
         }
@@ -220,17 +247,6 @@ private fun RoundForm(
             }
 
             Spacer(Modifier.height(20.dp))
-            SectionHeader(stringResource(R.string.round_cue_header))
-            OutlinedTextField(
-                value = cue,
-                onValueChange = { cue = it.take(Settings.MAX_CUE) },
-                placeholder = { Text(stringResource(R.string.round_cue_hint)) },
-                supportingText = { Text(stringResource(R.string.round_cue_why)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(12.dp))
             SectionHeader(stringResource(R.string.round_watch_header))
             if (watch == null) {
                 TextButton(onClick = { picking = true }) { Text(stringResource(R.string.round_watch_pick)) }
@@ -241,7 +257,7 @@ private fun RoundForm(
 
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = { length?.let { onStart(RoundChoice(it, skill, watch, cue)) } },
+            onClick = { length?.let { onStart(RoundChoice(title, it, reminders, skill, watch)) } },
             enabled = length != null,
             modifier = Modifier.fillMaxWidth(),
         ) {

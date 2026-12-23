@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
@@ -38,6 +37,7 @@ import com.shivam.sketchseed.domain.DailyPrompt
 import com.shivam.sketchseed.domain.model.Round
 import com.shivam.sketchseed.tutorials.Tutorial
 import com.shivam.sketchseed.ui.round.label
+import com.shivam.sketchseed.ui.round.sessionTitle
 import com.shivam.sketchseed.ui.round.twists
 import com.shivam.sketchseed.ui.theme.OverlineStyle
 import com.shivam.sketchseed.ui.tutorials.TutorialRow
@@ -73,6 +73,13 @@ fun DrawBlock(
         Spacer(Modifier.height(16.dp))
     }
 
+    Text(
+        text = sessionTitle(mode.round),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(4.dp))
     Text(
         text = stringResource(
             R.string.sketch_and_days_left,

@@ -12,6 +12,9 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -69,6 +72,25 @@ class PhotoStore(private val context: Context) {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    /**
+     * When [source] was taken, as a local clock reading stored at UTC.
+     *
+     * Read before saving, because the stored copy carries no metadata. A photo from our
+     * own camera sheet was taken just now even if the camera did not say so. Anything
+     * else without a date, such as a screenshot, stays unknown rather than guessed.
+     */
+    suspend fun takenAt(source: Uri): Long? = withContext(Dispatchers.IO) {
+        openStream(source) { stream ->
+            val exif = ExifInterface(stream)
+            exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                ?: exif.getAttribute(ExifInterface.TAG_DATETIME_DIGITIZED)
+        }
+            ?.let { runCatching { LocalDateTime.parse(it.trim(), EXIF_DATE) }.getOrNull() }
+            ?.toEpochSecond(ZoneOffset.UTC)
+            ?: LocalDateTime.now().toEpochSecond(ZoneOffset.UTC)
+                .takeIf { source.authority == "${context.packageName}.fileprovider" }
     }
 
     /**
@@ -280,5 +302,6 @@ class PhotoStore(private val context: Context) {
         const val LEGACY_DIR = "no_backup/sketches"
         const val MAX_DIMENSION = 1600
         const val JPEG_QUALITY = 80
+        val EXIF_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss")
     }
 }
