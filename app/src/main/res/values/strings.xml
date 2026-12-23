@@ -276,7 +276,6 @@
     <!-- Goals and plans -->
     <string name="goal_header">What do you want to learn or draw?</string>
     <string name="goal_hint">Such as: I want to get better at shading. I\'d love to draw my cat and my bike, but no faces.</string>
-    <string name="goal_sent">Sent to OpenAI when you tap the button below.</string>
     <string name="goal_needs_key">AI writes your plan, using your own OpenAI API key. Add it in Settings to start a session. A random sketch works without one.</string>
     <string name="plan_subjects_header">What you\'ll draw</string>
     <string name="plan_write">Write my plan</string>

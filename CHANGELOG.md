@@ -3,6 +3,11 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.6.1] - 2026-12-23
+
+### Removed
+- The line under the goal box about sending it to OpenAI. Settings still says what is sent and when.
+
 ## [2.6.0] - 2026-12-23
 
 ### Changed
@@ -124,6 +129,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.6.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.6.1
 [2.6.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.6.0
 [2.5.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.5.0
 [2.4.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.4.0

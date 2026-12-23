@@ -215,7 +215,6 @@ private fun GoalBox(goal: String, onChange: (String) -> Unit, hasKey: Boolean, o
         value = goal,
         onValueChange = { onChange(it.take(Round.MAX_GOAL)) },
         placeholder = { Text(stringResource(R.string.goal_hint)) },
-        supportingText = { Text(stringResource(R.string.goal_sent)) },
         minLines = 3,
         modifier = Modifier.fillMaxWidth(),
     )
