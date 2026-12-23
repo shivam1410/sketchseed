@@ -134,6 +134,7 @@ fun SettingsScreen(
     val updateState by viewModel.update.state.collectAsStateWithLifecycle()
     val driveMessage by viewModel.driveMessage.collectAsStateWithLifecycle()
     val hasAiKey by viewModel.hasAiKey.collectAsStateWithLifecycle()
+    val calendars by viewModel.calendars.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmingReset by remember { mutableStateOf(false) }
@@ -144,6 +145,7 @@ fun SettingsScreen(
         // The install permission may have been granted while we were away.
         viewModel.update.refreshInstallPermission()
         viewModel.update.checkOnOpen()
+        viewModel.refreshCalendars()
         onPauseOrDispose { }
     }
     var confirmingRestore by remember { mutableStateOf(false) }
@@ -299,6 +301,18 @@ fun SettingsScreen(
 
             // ── Planning with AI ─────────────────────────────────────────────
             AiSection(hasKey = hasAiKey, onSave = viewModel::saveAiKey, onRemove = viewModel::removeAiKey)
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(24.dp))
+
+            // ── Calendar ─────────────────────────────────────────────────────
+            CalendarSection(
+                calendars = calendars,
+                chosen = state.settings.calendarId,
+                onAnswered = viewModel::refreshCalendars,
+                onChoose = viewModel::setCalendar,
+            )
 
             Spacer(Modifier.height(24.dp))
             HorizontalDivider()

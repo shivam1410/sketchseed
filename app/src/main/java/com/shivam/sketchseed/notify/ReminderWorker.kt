@@ -30,6 +30,9 @@ class ReminderWorker(
         val container = (applicationContext as? SketchSeedApplication)?.container
             ?: return Result.failure()
 
+        // A day may have gone by undrawn with the app closed, and the event moves along with it.
+        container.syncCalendar()
+
         val settings = container.settingsRepository.settings.first()
         val round = container.journeyRepository.rounds.first().lastOrNull()
         val times = settings.remindersFor(round)

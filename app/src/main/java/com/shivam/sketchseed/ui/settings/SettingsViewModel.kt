@@ -14,6 +14,7 @@ import com.shivam.sketchseed.SketchSeedApplication
 import com.shivam.sketchseed.backup.AuthOutcome
 import com.shivam.sketchseed.backup.AutoBackupScheduler
 import com.shivam.sketchseed.backup.BackupOutcome
+import com.shivam.sketchseed.calendar.PhoneCalendar
 import com.shivam.sketchseed.data.PhotoUsage
 import com.shivam.sketchseed.data.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +92,23 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun removeAiKey() {
         viewModelScope.launch { container.aiKey.remove() }
+    }
+
+    // ── Calendar ─────────────────────────────────────────────────────────────
+
+    /** Null until the app may look at them. */
+    private val _calendars = MutableStateFlow<List<PhoneCalendar>?>(null)
+    val calendars: StateFlow<List<PhoneCalendar>?> = _calendars.asStateFlow()
+
+    /** Called on resume too: the permission can be changed, and calendars added, elsewhere. */
+    fun refreshCalendars() {
+        viewModelScope.launch {
+            _calendars.value = if (container.calendar.permitted) container.calendar.calendars() else null
+        }
+    }
+
+    fun setCalendar(id: Long?) {
+        viewModelScope.launch { container.settingsRepository.setCalendar(id) }
     }
 
     // ── Toggles ──────────────────────────────────────────────────────────────

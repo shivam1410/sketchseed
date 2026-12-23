@@ -79,7 +79,7 @@ decided once, when it's written, and never re-derived.
 - **Sketch detail** — one sketch, its session, when and how you drew it, when the photo was taken
   if the photo says so, and anything extra from that day. Swipe sideways for the one before or after.
 - **Tutorials** — YouTube videos and playlists you saved, and a few to start with.
-- **Settings** — Drive backup, your OpenAI key, export and import, the update check, and delete.
+- **Settings** — Drive backup, your OpenAI key, the calendar for sessions, export and import, the update check, and delete.
 
 ## Reference photos
 
@@ -219,6 +219,24 @@ reminder was first created, and it fired early by exactly that gap. Hours, on an
 install of any age. Re-enqueueing resets the anchor, which is the only thing that makes
 the time you picked the time you get.
 
+## In your calendar
+
+Pick a calendar in Settings and the running session appears in it as **one daily event**, with the
+reminder times as its notifications. It is off until you do, and that is when Android asks for the
+calendar permission.
+
+**It starts at the last reminder time.** A calendar notifies some minutes *before* an event, never
+after it, so an event at 9am could not notify at 6pm. One at 6pm can notify at 9am. Google's
+calendars take five notifications an event, so with more times than that the last five are used. A
+session with no reminders has no event.
+
+**It shows only what is left.** Finish a sketch and the event moves to tomorrow, taking the rest of
+today's notifications with it. Miss a day and it moves along instead of leaving a gap behind.
+Finish or end the session, or choose *None*, and it is removed. Change or delete it in the calendar
+app and the next sketch puts it back.
+
+These are as well as the app's own reminders, which know what today's subject is.
+
 ## Finding out there is a new version
 
 This app is sideloaded, not installed from Play, so nothing tells you a new build
@@ -313,6 +331,7 @@ Single-module Kotlin app.
 domain/     pure Kotlin — sessions, plans, the day's subject, models (unit tested)
 data/       DataStore repositories, prompt pack loading, photo storage
 backup/     Drive client, archive format, restore
+calendar/   the session as an event in a phone calendar
 notify/     the daily reminders and their timing
 planner/    plans from OpenAI, and the key they need
 references/ Openverse search and photo credits

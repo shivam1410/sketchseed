@@ -43,6 +43,7 @@ class ClockChangeReceiver : BroadcastReceiver() {
                 val settings = container.settingsRepository.settings.first()
                 val round = container.journeyRepository.rounds.first().lastOrNull()
                 container.reminders.schedule(settings.remindersFor(round))
+                container.syncCalendar()
                 Log.i(TAG, "Re-anchored reminders after ${intent.action}")
             } catch (e: Exception) {
                 // Never let a broadcast take the app down; the next launch reschedules.

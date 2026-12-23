@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class SketchSeedApplication : Application() {
@@ -24,6 +25,7 @@ class SketchSeedApplication : Application() {
         container = AppContainer(this)
         scheduleBackups()
         scheduleReminders()
+        keepCalendar()
     }
 
     /** Outlives the screen that asked, since a share closes as soon as it is saved. */
@@ -48,6 +50,19 @@ class SketchSeedApplication : Application() {
                 .collectIndexed { index, times ->
                     container.reminders.schedule(times, sparingDue = index == 0)
                 }
+        }
+    }
+
+    /** Watched for the same reason as the reminders: no path that changes a session is missed. */
+    private fun keepCalendar() {
+        scope.launch {
+            combine(
+                container.settingsRepository.settings.map { it.calendarId },
+                container.journeyRepository.rounds,
+                container.journeyRepository.records,
+            ) { calendar, rounds, records -> Triple(calendar, rounds, records) }
+                .distinctUntilChanged()
+                .collect { container.syncCalendar() }
         }
     }
 

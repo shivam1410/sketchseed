@@ -4,6 +4,8 @@ import android.content.Context
 import com.shivam.sketchseed.backup.BackupRepository
 import com.shivam.sketchseed.backup.DriveAuthorizer
 import com.shivam.sketchseed.backup.DriveClient
+import com.shivam.sketchseed.calendar.SessionCalendar
+import com.shivam.sketchseed.calendar.SessionEvent
 import com.shivam.sketchseed.data.JourneyRepository
 import com.shivam.sketchseed.data.PhotoStore
 import com.shivam.sketchseed.data.PromptRepository
@@ -22,6 +24,7 @@ import com.shivam.sketchseed.update.UpdateInstaller
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
 
 /**
  * Hand-rolled dependency container.
@@ -43,6 +46,7 @@ class AppContainer(context: Context) {
     val references = ReferenceClient()
     val photoStore = PhotoStore(appContext)
     val reminders = SketchReminders(appContext)
+    val calendar = SessionCalendar(appContext, appContext.appDataStore)
 
     val updateChecker = UpdateChecker()
     val updateInstaller = UpdateInstaller(appContext)
@@ -81,4 +85,21 @@ class AppContainer(context: Context) {
      * scheduling deliberately reads the wall clock instead — a 9am nudge means 9am.
      */
     val today: () -> LocalDate = { DrawingDay.of(now()) }
+
+    /** Brings the chosen calendar, if there is one, up to date with the session. */
+    suspend fun syncCalendar() {
+        val settings = settingsRepository.settings.first()
+        val round = journeyRepository.rounds.first().lastOrNull()
+        val name = round?.title?.ifBlank { null } ?: appContext.getString(R.string.session_untitled, round?.id ?: 0)
+        calendar.show(
+            settings.calendarId,
+            SessionEvent.of(
+                round = round,
+                records = journeyRepository.records.first(),
+                reminders = settings.remindersFor(round),
+                title = appContext.getString(R.string.calendar_event_title, name),
+                today = today(),
+            ),
+        )
+    }
 }

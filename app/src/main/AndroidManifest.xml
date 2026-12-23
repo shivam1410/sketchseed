@@ -18,6 +18,12 @@
          it costs only the reminders; the rest of the app is unaffected. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Asked for only when someone chooses a calendar for their sessions in
+         Settings. Reading is for listing the calendars and finding the app's own
+         event again; no other event is looked at. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
     <!-- CAMERA is deliberately NOT declared. Sketch photos are taken by the
          user's own camera app via ACTION_IMAGE_CAPTURE, which needs no
          permission — but only while this app declares none. Declaring CAMERA

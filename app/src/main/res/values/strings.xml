@@ -89,6 +89,15 @@
     <string name="settings_drive_none">No SketchSeed backup found in your Drive yet.</string>
     <string name="settings_drive_signin_cancelled">Google sign-in was cancelled.</string>
 
+    <!-- Calendar -->
+    <string name="calendar_event_title">Sketch: %1$s</string>
+    <string name="settings_calendar_header">Calendar</string>
+    <string name="settings_calendar_explainer">Puts your session in a calendar on this phone, as one daily event with your reminder times as its notifications. It starts at your last reminder, because a calendar can only notify before an event. If that calendar syncs, the event\'s title and times sync too.</string>
+    <string name="settings_calendar_choose">Choose a calendar</string>
+    <string name="settings_calendar_none">None</string>
+    <string name="settings_calendar_empty">There is no calendar on this phone that can be added to. Set one up in your calendar app first.</string>
+    <string name="settings_calendar_denied">Sketch Seed isn\'t allowed to use your calendars. You can allow it in your phone\'s settings, under Apps.</string>
+
     <string name="settings_file_header">Keep your own copy</string>
     <string name="settings_file_explainer">The Drive copy is hidden. Export the same backup as a plain zip you can keep anywhere, and restore it into any build.</string>
     <string name="settings_file_export">Export a copy…</string>
