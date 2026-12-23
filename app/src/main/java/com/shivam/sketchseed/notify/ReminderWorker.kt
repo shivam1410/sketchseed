@@ -11,7 +11,7 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 
 /**
- * Nudges about a day that has not been drawn yet.
+ * Nudges about a day that has not been drawn yet, or a session that has not been started.
  *
  * The "no further notifications once the day is done" rule is enforced here
  * rather than by cancelling work when a day is completed. Deciding at fire time
@@ -47,26 +47,29 @@ class ReminderWorker(
         val today = container.today()
         val records = container.journeyRepository.records.first()
 
-        when {
-            round == null || records.any { it.completedOn == today } -> container.reminders.clear()
+        val nudge = Nudge.of(
+            round = round,
+            drawnToday = records.any { it.completedOn == today },
+            today = today,
+            isFirst = minute == times.first(),
+        )
 
-            round.isActive(today) -> {
+        when (nudge) {
+            Nudge.DRAW -> {
                 val pack = try {
                     container.promptRepository.pack()
                 } catch (e: IOException) {
                     Log.e(TAG, "Prompt pack unreadable; nothing to remind about", e)
                     return Result.failure()
                 }
-                val daily = DailyPrompt.of(round, records, pack.prompts, today)
+                val daily = DailyPrompt.of(checkNotNull(round), records, pack.prompts, today)
                 container.reminders.showPrompt(daily.prompt.text)
             }
 
-            // Once, the day after it ran out. Not again: a finished round is not a debt.
-            // With several reminders a day, only the first one says it.
-            !round.stopped && today == round.lastDay.plusDays(1) && minute == times.first() ->
-                container.reminders.showRoundOver()
-
-            else -> container.reminders.clear()
+            Nudge.SESSION_OVER -> container.reminders.showRoundOver()
+            Nudge.START_SESSION -> container.reminders.showStartSession()
+            Nudge.CLEAR -> container.reminders.clear()
+            Nudge.SILENT -> Unit
         }
         return Result.success()
     }

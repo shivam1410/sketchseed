@@ -77,6 +77,12 @@ class SketchReminders(private val context: Context) {
         text = context.getString(R.string.reminder_round_over_body),
     )
 
+    /** Suggests a session when none is running. */
+    fun showStartSession() = post(
+        title = context.getString(R.string.reminder_start_title),
+        text = context.getString(R.string.reminder_start_body),
+    )
+
     private fun post(title: String, text: String) {
         if (!permitted) {
             Log.i(TAG, "Not permitted to post notifications")

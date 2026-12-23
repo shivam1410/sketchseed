@@ -164,8 +164,11 @@ Each session has its own, from none to ten a day. You pick the times when you st
 A new session starts with the last one's times; the first gets a single one at 6pm.
 
 **Nothing arrives once you have drawn.** That is decided when the reminder fires, not by
-cancelling anything when you finish, so it holds however the day played out. The day after a
-session runs out it says so, once, and then stays quiet until you start another.
+cancelling anything when you finish, so it holds however the day played out.
+
+**With no session running, it suggests starting one.** Once a day, at the first of the last
+session's times, or 6pm if there has never been one. The day after a session runs out it says
+that instead. If the last session had no reminders, this stays quiet too.
 
 WorkManager rather than exact alarms. A drawing reminder is fine arriving a few minutes
 late, and this survives reboots and Doze without the exact-alarm permission Android now

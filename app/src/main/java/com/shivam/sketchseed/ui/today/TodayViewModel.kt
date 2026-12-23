@@ -126,6 +126,8 @@ class TodayViewModel(private val container: AppContainer) : ViewModel() {
                 title = choice.title,
                 reminders = choice.reminders,
             )
+            // One suggesting a session has been answered.
+            container.reminders.clear()
         }
     }
 

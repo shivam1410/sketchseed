@@ -102,7 +102,7 @@
 
     <!-- Reminders -->
     <string name="reminder_channel_name">Daily reminders</string>
-    <string name="reminder_channel_description">A nudge on days you haven\'t drawn yet.</string>
+    <string name="reminder_channel_description">A nudge on days you haven\'t drawn yet, or when no session is running.</string>
     <string name="reminder_body">Today: %1$s</string>
 
     <string name="settings_reminders_header">Reminders</string>
@@ -272,6 +272,8 @@
     <string name="tutorials_starters">Good places to start</string>
 
     <string name="reminder_title">Two minutes of drawing?</string>
+    <string name="reminder_start_title">Start a sketching session?</string>
+    <string name="reminder_start_body">Pick how many days. Two minutes a day is enough.</string>
     <string name="reminder_round_over_title">Your session is over</string>
     <string name="reminder_round_over_body">Come and see what you made.</string>
 
