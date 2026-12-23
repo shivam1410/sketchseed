@@ -1,0 +1,88 @@
+# Changelog
+
+What changed in Sketch Seed, newest first. Every version installs over the one before and
+keeps your sketches. Dates are UTC.
+
+## [2.3.0] - 2026-12-23
+
+### Added
+- A reminder to start a session when none is running: once a day, at the first reminder time
+  of the last session, or 6pm if there has never been one. It stays quiet on a day already
+  drawn, and if the last session had no reminders.
+
+## [2.2.1] - 2026-12-23
+
+### Changed
+- Each sketch in *Also drawn that day* has **Replace photo** and **Remove photo** under it,
+  like the day's own, instead of a delete icon.
+- One without a photo offers **Add a photo** and **Remove sketch**. Removing the photo of one
+  with no title removes the whole entry.
+
+## [2.2.0] - 2026-12-23
+
+### Added
+- Swipe sideways on a sketch to see the one before or after, in Journey's order.
+
+### Changed
+- *Add another sketch* shows only for today and the last two days. Older sketches show the
+  extras drawn that day, or nothing.
+
+### Removed
+- **Watch first**, from starting a session and from Today. Saved videos stay in Tutorials.
+- Reminders in Settings. Times are picked when a session starts and stay until it ends.
+
+## [2.1.0] - 2026-12-23
+
+### Added
+- A title for each session, given at the start or later from Journey. Left blank, it is
+  *Session 3*.
+- 0 to 10 reminder times for each session.
+- Journey is grouped by session. Sketches from before sessions existed sit under *100 days of
+  sketching*.
+- Each sketch shows its session, and when its photo was taken if the photo says so. Photos
+  added before this version have no such date.
+
+### Changed
+- Rounds are now called sessions.
+- Input boxes have rounder corners.
+
+### Removed
+- **I'll draw right after…**, which only changed the wording of the notification.
+
+### Fixed
+- The app could cancel a reminder at the moment it was due.
+
+## [2.0.1] - 2026-12-22
+
+### Changed
+- Starting a round asks one thing: how long. The rest moved under **More options**.
+- Pinterest and Google are one tap from the prompt again, beside *See photos*.
+
+## [2.0.0] - 2026-12-22
+
+### Added
+- Rounds of 7, 21 or 30 days, or any number up to a year. A missed day just passes.
+- Random prompts, with three shuffles a day.
+- A small exercise with each prompt, for lines, shapes, proportion, shading or a mix.
+- **Just two minutes**, a short timer for when starting is the hard part.
+- Reference photos inside the app, from Openverse, with credits.
+- Every tenth sketch brings back an old one, then shows both side by side.
+- Tutorials: share a video or playlist from YouTube to keep it. Eleven are included.
+
+### Changed
+- One reminder a day instead of three.
+
+### Removed
+- The fixed hundred days, the streak, the padlocks and the catch-up list.
+
+## Earlier
+
+Versions 1.0 to 1.3.1 are described on the [releases page].
+
+[2.3.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.3.0
+[2.2.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.2.1
+[2.2.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.2.0
+[2.1.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.1.0
+[2.0.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.0.1
+[2.0.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.0.0
+[releases page]: https://github.com/shivam1410/sketchseed/releases
