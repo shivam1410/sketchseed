@@ -3,6 +3,11 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.12.0] - 2026-12-24
+
+### Added
+- Pinch or double tap a full-screen photo to zoom in, and drag to look around it.
+
 ## [2.11.0] - 2026-12-24
 
 ### Added
@@ -184,6 +189,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.12.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.12.0
 [2.11.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.11.0
 [2.10.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.10.0
 [2.9.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.1

@@ -85,7 +85,7 @@ decided once, when it's written, and never re-derived.
 
 Today's subject opens with three photos from [Openverse](https://openverse.org), a catalogue of
 openly licensed images, with the title, author and licence under each. *Refetch* finds three
-others, and tapping one opens it full screen. A random sketch only fetches them when you tap *Show ref*.
+others, and tapping one opens it full screen, where it can be zoomed. A random sketch only fetches them when you tap *Show ref*.
 
 Nearly all are photographs, which suits the practice: looking at the thing and not copying
 someone else's lines. The search is not limited to images labelled as photographs, because most

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
@@ -16,18 +17,23 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
 import com.shivam.sketchseed.references.ReferencePhoto
+
+/** Keeps what is written over a photo legible, however bright the photo. */
+private val SCRIM = Color.Black.copy(alpha = 0.5f)
 
 /** The photos with the whole screen to themselves, opening at [start]. */
 @Composable
@@ -43,25 +49,25 @@ fun PhotoViewer(
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         val pager = rememberPagerState(initialPage = start) { photos.size }
+        var zoomed by remember { mutableStateOf(false) }
 
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { page ->
-                // The small one is already here, and stays if the sharp one never comes.
-                listOf(photos[page].imageUrl, photos[page].fullUrl).forEachIndexed { index, url ->
-                    AsyncImage(
-                        model = url,
-                        contentDescription = if (index == 0) {
-                            stringResource(R.string.references_photo, page + 1, photos.size, subject)
-                        } else {
-                            null
-                        },
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+            HorizontalPager(
+                state = pager,
+                userScrollEnabled = !zoomed,
+                modifier = Modifier.fillMaxSize(),
+            ) { page ->
+                ZoomablePhoto(
+                    photo = photos[page],
+                    description = stringResource(R.string.references_photo, page + 1, photos.size, subject),
+                    onZoomed = { zoomed = it },
+                )
             }
 
-            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding()) {
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.align(Alignment.TopEnd).safeDrawingPadding().background(SCRIM, CircleShape),
+            ) {
                 Icon(
                     Icons.Outlined.Close,
                     contentDescription = stringResource(R.string.references_close),
@@ -79,6 +85,7 @@ fun PhotoViewer(
                     .align(Alignment.BottomCenter)
                     .safeDrawingPadding()
                     .fillMaxWidth()
+                    .background(SCRIM)
                     .clickable(enabled = photo.pageUrl != null) { photo.pageUrl?.let(onOpenPage) }
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             )
