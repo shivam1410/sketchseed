@@ -29,6 +29,14 @@ class ReferencePhotosTest {
     }
 
     @Test
+    fun `the sharp photo comes from the same place`() {
+        assertEquals(
+            "https://api.openverse.org/v1/images/0ece65aa-ff93-4f95-9bc0-8349981ff230/thumb/?full_size=true",
+            ReferencePhoto.parse(reply())?.single()?.fullUrl,
+        )
+    }
+
+    @Test
     fun `public domain is not dressed up as a licence`() {
         assertEquals("Public domain", ReferencePhoto.parse(reply(license = "pdm"))?.single()?.license)
         assertEquals("CC0", ReferencePhoto.parse(reply(license = "cc0"))?.single()?.license)

@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -144,22 +146,28 @@ private fun ExerciseCard(daily: DailyPrompt, onSeeHow: (String) -> Unit) {
     val heading = daily.step?.theme ?: stringResource(daily.skill.label)
 
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            if (heading.isNotBlank()) {
+        Row {
+            Column(Modifier.weight(1f).padding(16.dp)) {
+                if (heading.isNotBlank()) {
+                    Text(
+                        text = heading.uppercase(),
+                        style = OverlineStyle,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                }
                 Text(
-                    text = heading.uppercase(),
-                    style = OverlineStyle,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = daily.exercise(LocalResources.current),
+                    style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(Modifier.height(4.dp))
             }
-            Text(
-                text = daily.exercise(LocalResources.current),
-                style = MaterialTheme.typography.titleMedium,
-            )
             daily.step?.how?.takeIf { it.isNotBlank() }?.let { how ->
-                TextButton(onClick = { onSeeHow(how) }, contentPadding = PaddingValues(0.dp)) {
-                    Text(stringResource(R.string.see_how))
+                IconButton(onClick = { onSeeHow(how) }) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.HelpOutline,
+                        contentDescription = stringResource(R.string.see_how),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
         }

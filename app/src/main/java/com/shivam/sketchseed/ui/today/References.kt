@@ -5,14 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -23,7 +23,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,8 +33,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.shivam.sketchseed.R
@@ -48,8 +49,8 @@ private const val PHOTO_SHAPE = 4f / 3f
 /**
  * Something to look at when the object is not to hand.
  *
- * Fetched on sight when [openByDefault], and otherwise once asked for. The photos can be
- * put away again: drawing from memory after a good look is an exercise of its own.
+ * [onHome] they are fetched on sight and take the room that is left, so that the page
+ * need not scroll. Elsewhere they are fetched once asked for.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -59,20 +60,20 @@ fun ReferencesSection(
     onLoad: (String) -> Unit,
     onRefetch: () -> Unit,
     onOpenPage: (String) -> Unit,
-    openByDefault: Boolean = false,
+    modifier: Modifier = Modifier,
+    onHome: Boolean = false,
 ) {
     // "Something with a lid" finds nothing worth seeing. What it turned out to be does.
     var found by rememberSaveable(prompt.text) { mutableStateOf<String?>(null) }
     val subject = if (prompt.examples.isEmpty()) prompt.searchTerm else found
     val photos = state?.takeIf { it.subject == subject }
-    var hidden by rememberSaveable(subject) { mutableStateOf(false) }
 
     LaunchedEffect(subject) {
-        if (openByDefault && subject != null && photos == null) onLoad(subject)
+        if (onHome && subject != null && photos == null) onLoad(subject)
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         if (prompt.examples.isNotEmpty()) {
@@ -94,15 +95,21 @@ fun ReferencesSection(
         }
         if (subject == null) return@Column
 
-        Photos(subject, photos.takeUnless { hidden }, onHide = { hidden = true }, onOpenPage)
+        Box(
+            modifier = (if (onHome) Modifier.weight(1f).leftoverRoom() else Modifier).fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            Photos(subject, photos, onHome, onOpenPage)
+        }
+        Spacer(Modifier.height(8.dp))
 
         val query = stringResource(R.string.search_query_suffix, subject)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
-                when {
-                    photos == null -> R.string.references_show to { onLoad(subject) }
-                    hidden -> R.string.references_show to { hidden = false }
-                    else -> R.string.references_refetch to onRefetch
+                if (photos == null) {
+                    R.string.references_show to { onLoad(subject) }
+                } else {
+                    R.string.references_refetch to onRefetch
                 },
                 R.string.search_pinterest to { onOpenPage(ReferenceSearch.pinterest(query).toString()) },
                 R.string.search_google to { onOpenPage(ReferenceSearch.googleImages(query).toString()) },
@@ -119,18 +126,34 @@ fun ReferencesSection(
     }
 }
 
+/** The room a photo needs to be worth looking at. With less than this left, the page scrolls. */
+private val MIN_ROOM = 180.dp
+
+/** Fills the height it is given. Asked how much it wants, it says [MIN_ROOM] without measuring a pager, which cannot be asked. */
+private fun Modifier.leftoverRoom() = layout { measurable, constraints ->
+    if (constraints.hasFixedHeight) {
+        val content = measurable.measure(constraints)
+        layout(content.width, content.height) { content.place(0, 0) }
+    } else {
+        layout(constraints.minWidth, MIN_ROOM.roundToPx()) {}
+    }
+}
+
 @Composable
-private fun ColumnScope.Photos(
+private fun Photos(
     subject: String,
     state: ReferenceState?,
-    onHide: () -> Unit,
+    onHome: Boolean,
     onOpenPage: (String) -> Unit,
 ) {
     when {
         state == null -> Unit
 
         // As tall as the photo to come, so the buttons below do not move under a finger.
-        state.loading -> Box(Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE), contentAlignment = Alignment.Center) {
+        state.loading -> Box(
+            modifier = if (onHome) Modifier else Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE),
+            contentAlignment = Alignment.Center,
+        ) {
             CircularProgressIndicator(Modifier.size(28.dp))
         }
 
@@ -141,15 +164,9 @@ private fun ColumnScope.Photos(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = 8.dp),
         )
 
-        else -> {
-            PhotoPager(subject, state.photos, onOpenPage)
-            TextButton(onClick = onHide) {
-                Text(stringResource(R.string.references_hide))
-            }
-        }
+        else -> PhotoPager(subject, state.photos, onHome, onOpenPage)
     }
 }
 
@@ -157,55 +174,62 @@ private fun ColumnScope.Photos(
 private fun PhotoPager(
     subject: String,
     photos: List<ReferencePhoto>,
+    onHome: Boolean,
     onOpenPage: (String) -> Unit,
 ) {
     val pager = rememberPagerState { photos.size }
+    var opened by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    HorizontalPager(state = pager, pageSpacing = 12.dp) { page ->
-        val photo = photos[page]
-        Column {
-            AsyncImage(
-                model = photo.imageUrl,
-                contentDescription = stringResource(R.string.references_photo, page + 1, photos.size, subject),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(PHOTO_SHAPE)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            // The credit is a condition of the licence, not decoration.
-            Text(
-                text = stringResource(
-                    R.string.references_credit,
-                    photo.title,
-                    photo.creator,
-                    photo.license,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = photo.pageUrl != null) { photo.pageUrl?.let(onOpenPage) }
-                    .padding(vertical = 8.dp),
-            )
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        HorizontalPager(
+            state = pager,
+            pageSpacing = 12.dp,
+            modifier = if (onHome) Modifier.weight(1f) else Modifier,
+        ) { page ->
+            val photo = photos[page]
+            Column {
+                AsyncImage(
+                    model = photo.imageUrl,
+                    contentDescription = stringResource(R.string.references_photo, page + 1, photos.size, subject),
+                    contentScale = ContentScale.Fit,
+                    modifier = (if (onHome) Modifier.weight(1f) else Modifier.aspectRatio(PHOTO_SHAPE))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable(onClickLabel = stringResource(R.string.references_open)) { opened = page },
+                )
+                // One line whatever its length, so every page is as tall. Full screen has all of it.
+                Text(
+                    text = photo.credit(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = photo.pageUrl != null) { photo.pageUrl?.let(onOpenPage) }
+                        .padding(vertical = 8.dp),
+                )
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(photos.size) { index ->
+                Box(
+                    Modifier
+                        .size(7.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (index == pager.currentPage) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
+                            },
+                        ),
+                )
+            }
         }
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(photos.size) { index ->
-            Box(
-                Modifier
-                    .size(7.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        if (index == pager.currentPage) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.outlineVariant
-                        },
-                    ),
-            )
-        }
-    }
+    opened?.let { PhotoViewer(subject, photos, start = it, onOpenPage, onClose = { opened = null }) }
 }

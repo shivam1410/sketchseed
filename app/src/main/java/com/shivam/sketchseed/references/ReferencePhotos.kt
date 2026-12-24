@@ -24,6 +24,9 @@ data class ReferencePhoto(
     /** Where the photo lives, for the credit to link to. */
     val pageUrl: String?,
 ) {
+    /** The same photo, sharp enough to fill a screen. */
+    val fullUrl: String get() = "$imageUrl?full_size=true"
+
     companion object {
         private val ID = Regex("[0-9a-fA-F-]{36}")
         private const val MAX_TEXT = 80

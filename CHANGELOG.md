@@ -3,6 +3,19 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.11.0] - 2026-12-24
+
+### Added
+- Tapping a reference photo opens it full screen.
+
+### Changed
+- Today's sketch fits the screen without scrolling, and the photos keep their size as you swipe.
+  With very large text the page still scrolls, so nothing is out of reach.
+- *See how* is a question mark in the corner of the step.
+
+### Removed
+- *Hide and draw from memory*, under the reference photos.
+
 ## [2.10.0] - 2026-12-24
 
 ### Added
@@ -171,6 +184,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.11.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.11.0
 [2.10.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.10.0
 [2.9.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.1
 [2.9.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.0

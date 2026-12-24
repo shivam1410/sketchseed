@@ -44,7 +44,7 @@ list, and things you don't want are left out.
 Look it over, edit a step, take a subject off, or say what to change. It is asked once a session
 and not every day. See [Planning with AI](#planning-with-ai).
 
-*See how*, beside a step, looks up what it means for someone who has never done it.
+The question mark beside a step looks up what it means for someone who has never done it.
 
 ### Today's subject
 
@@ -85,8 +85,7 @@ decided once, when it's written, and never re-derived.
 
 Today's subject opens with three photos from [Openverse](https://openverse.org), a catalogue of
 openly licensed images, with the title, author and licence under each. *Refetch* finds three
-others. *Hide and draw from memory* puts them away, and *Show ref* brings them back. A random
-sketch only fetches them when you ask.
+others, and tapping one opens it full screen. A random sketch only fetches them when you tap *Show ref*.
 
 Nearly all are photographs, which suits the practice: looking at the thing and not copying
 someone else's lines. The search is not limited to images labelled as photographs, because most

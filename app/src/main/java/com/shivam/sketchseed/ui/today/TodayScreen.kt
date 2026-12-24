@@ -3,6 +3,7 @@ package com.shivam.sketchseed.ui.today
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -102,6 +103,7 @@ fun TodayScreen(
 
     // The plan is a page of its own, with a way back in place of the shortcuts.
     val planning = planner.draft != null
+    val drawing = !planning && state.mode is TodayMode.Draw
     val noBrowserMessage = stringResource(R.string.no_browser_found)
     val captureFailedMessage = stringResource(R.string.capture_failed)
     val captureFailed: () -> Unit = {
@@ -183,7 +185,9 @@ fun TodayScreen(
                 .fillMaxSize()
                 .padding(padding)
                 // A plan opens at its top, and closing it finds the page where it was left.
-                .verticalScroll(if (planner.draft != null) planScroll else pageScroll)
+                .verticalScroll(if (planning) planScroll else pageScroll)
+                // Today's sketch fits the screen, and only scrolls when large text leaves no room.
+                .then(if (drawing) Modifier.height(IntrinsicSize.Min) else Modifier)
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -219,7 +223,8 @@ fun TodayScreen(
                             state = references,
                             onLoad = viewModel.references::load,
                             onRefetch = viewModel.references::refetch,
-                            openByDefault = true,
+                            modifier = Modifier.weight(1f),
+                            onHome = true,
                             onOpenPage = openLink,
                         )
                     },
@@ -251,7 +256,7 @@ fun TodayScreen(
                 )
             }
 
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(if (drawing) 16.dp else 40.dp))
         }
     }
 

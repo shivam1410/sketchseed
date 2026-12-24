@@ -254,9 +254,10 @@
     <string name="references_show">Show ref</string>
     <string name="references_photo">Photo %1$d of %2$d: %3$s</string>
     <string name="references_credit">“%1$s” by %2$s · %3$s · Openverse</string>
-    <string name="references_hide">Hide and draw from memory</string>
     <string name="references_none">No photos found for this one.</string>
     <string name="references_failed">Couldn\'t load photos.</string>
+    <string name="references_open">Open full screen</string>
+    <string name="references_close">Close</string>
     <string name="references_refetch">Refetch</string>
 
     <string name="journey_stat_sketches">Sketches</string>
@@ -322,7 +323,7 @@
     <string name="plan_failed_refused">OpenAI wouldn\'t plan that one. Try wording it differently.</string>
     <string name="plan_failed_unreadable">That didn\'t come back as a plan. Try again.</string>
     <string name="sketch_of">Sketch %1$d of %2$d</string>
-    <string name="see_how">See how</string>
+    <string name="see_how">See how it\'s done</string>
     <string name="redraw_skipped">Use everything you\'ve practised since the start.</string>
 
     <!-- Things to draw -->
