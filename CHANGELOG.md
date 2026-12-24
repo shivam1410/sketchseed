@@ -3,6 +3,11 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.9.1] - 2026-12-24
+
+### Fixed
+- *Show ref* finds photos of the subject itself. "A bottle" used to bring up a bottling house.
+
 ## [2.9.0] - 2026-12-23
 
 ### Added
@@ -157,6 +162,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.9.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.1
 [2.9.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.0
 [2.8.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.8.0
 [2.7.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.7.0

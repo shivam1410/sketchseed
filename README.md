@@ -88,8 +88,9 @@ shows three from [Openverse](https://openverse.org), a catalogue of openly licen
 with the title, author and licence under each. *Hide and draw from memory* puts them
 away, and *Show ref* brings them back.
 
-It searches for photographs rather than drawings: the practice is in looking at the thing and
-not in copying someone else's lines. Only the subject is sent, with no key and no account.
+Nearly all are photographs, which suits the practice: looking at the thing and not copying
+someone else's lines. The search is not limited to images labelled as photographs, because most
+photos carry no label and the best matches would be missed. Only the subject is sent, with no key and no account.
 Pinterest and Google Images are one tap away, right beside it.
 
 For an open subject such as *something with a lid*, tap what you found first: a jar, a teapot.

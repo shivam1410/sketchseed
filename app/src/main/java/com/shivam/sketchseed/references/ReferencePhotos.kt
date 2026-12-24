@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -74,15 +75,8 @@ class ReferenceClient(private val http: OkHttpClient = updateHttpClient()) {
 
     /** @return null when the search did not complete, empty when it found nothing. */
     suspend fun search(subject: String): List<ReferencePhoto>? = withContext(Dispatchers.IO) {
-        val url = ReferencePhoto.API.toHttpUrl().newBuilder()
-            .addPathSegment("")
-            .addQueryParameter("q", subject)
-            // Photographs, not drawings: the practice is looking at the real thing.
-            .addQueryParameter("category", "photograph")
-            .addQueryParameter("page_size", PHOTOS.toString())
-            .build()
         val request = Request.Builder()
-            .url(url)
+            .url(searchUrl(subject))
             .header("User-Agent", "SketchSeed/${BuildConfig.VERSION_NAME}")
             .build()
 
@@ -101,8 +95,18 @@ class ReferenceClient(private val http: OkHttpClient = updateHttpClient()) {
         }
     }
 
-    private companion object {
-        const val TAG = "ReferenceClient"
-        const val PHOTOS = 3
+    internal companion object {
+        private const val TAG = "ReferenceClient"
+        private const val PHOTOS = 3
+
+        /**
+         * Not narrowed to the "photograph" category: most photos have none, so asking for it
+         * drops the best matches. "A bottle" found a bottling house, a fly and a train.
+         */
+        fun searchUrl(subject: String): HttpUrl = ReferencePhoto.API.toHttpUrl().newBuilder()
+            .addPathSegment("")
+            .addQueryParameter("q", subject)
+            .addQueryParameter("page_size", PHOTOS.toString())
+            .build()
     }
 }

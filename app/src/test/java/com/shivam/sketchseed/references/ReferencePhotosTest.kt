@@ -45,4 +45,12 @@ class ReferencePhotosTest {
         assertEquals(emptyList<ReferencePhoto>(), ReferencePhoto.parse("""{"results":[]}"""))
         assertNull(ReferencePhoto.parse("<html>busy</html>"))
     }
+
+    @Test
+    fun `a search sends the subject and does not narrow by category`() {
+        val url = ReferenceClient.searchUrl("a bottle")
+
+        assertEquals("a bottle", url.queryParameter("q"))
+        assertEquals(setOf("q", "page_size"), url.queryParameterNames)
+    }
 }
