@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,11 +43,13 @@ import com.shivam.sketchseed.domain.model.Prompt
 import com.shivam.sketchseed.references.ReferencePhoto
 import com.shivam.sketchseed.ui.search.ReferenceSearch
 
+private const val PHOTO_SHAPE = 4f / 3f
+
 /**
  * Something to look at when the object is not to hand.
  *
- * Nothing is fetched until asked for, and the photos can be put away again: drawing
- * from memory after a good look is an exercise of its own.
+ * Fetched on sight when [openByDefault], and otherwise once asked for. The photos can be
+ * put away again: drawing from memory after a good look is an exercise of its own.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -54,13 +57,19 @@ fun ReferencesSection(
     prompt: Prompt,
     state: ReferenceState?,
     onLoad: (String) -> Unit,
+    onRefetch: () -> Unit,
     onOpenPage: (String) -> Unit,
+    openByDefault: Boolean = false,
 ) {
     // "Something with a lid" finds nothing worth seeing. What it turned out to be does.
     var found by rememberSaveable(prompt.text) { mutableStateOf<String?>(null) }
     val subject = if (prompt.examples.isEmpty()) prompt.searchTerm else found
     val photos = state?.takeIf { it.subject == subject }
     var hidden by rememberSaveable(subject) { mutableStateOf(false) }
+
+    LaunchedEffect(subject) {
+        if (openByDefault && subject != null && photos == null) onLoad(subject)
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -85,13 +94,16 @@ fun ReferencesSection(
         }
         if (subject == null) return@Column
 
-        Photos(subject, photos, hidden, { hidden = it }, { onLoad(subject) }, onOpenPage)
+        Photos(subject, photos.takeUnless { hidden }, onHide = { hidden = true }, onOpenPage)
 
         val query = stringResource(R.string.search_query_suffix, subject)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOfNotNull(
-                (R.string.references_show to { if (photos == null) onLoad(subject) else hidden = false })
-                    .takeIf { photos == null || hidden },
+            listOf(
+                when {
+                    photos == null -> R.string.references_show to { onLoad(subject) }
+                    hidden -> R.string.references_show to { hidden = false }
+                    else -> R.string.references_refetch to onRefetch
+                },
                 R.string.search_pinterest to { onOpenPage(ReferenceSearch.pinterest(query).toString()) },
                 R.string.search_google to { onOpenPage(ReferenceSearch.googleImages(query).toString()) },
             ).forEach { (label, onClick) ->
@@ -111,33 +123,30 @@ fun ReferencesSection(
 private fun ColumnScope.Photos(
     subject: String,
     state: ReferenceState?,
-    hidden: Boolean,
-    onHide: (Boolean) -> Unit,
-    onLoad: () -> Unit,
+    onHide: () -> Unit,
     onOpenPage: (String) -> Unit,
 ) {
     when {
-        state == null || hidden -> Unit
+        state == null -> Unit
 
-        state.loading -> CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
-
-        state.photos.isNullOrEmpty() -> {
-            Text(
-                text = stringResource(
-                    if (state.photos == null) R.string.references_failed else R.string.references_none,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (state.photos == null) {
-                TextButton(onClick = onLoad) { Text(stringResource(R.string.references_retry)) }
-            }
+        // As tall as the photo to come, so the buttons below do not move under a finger.
+        state.loading -> Box(Modifier.fillMaxWidth().aspectRatio(PHOTO_SHAPE), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(28.dp))
         }
+
+        state.photos.isNullOrEmpty() -> Text(
+            text = stringResource(
+                if (state.photos == null) R.string.references_failed else R.string.references_none,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
 
         else -> {
             PhotoPager(subject, state.photos, onOpenPage)
-            TextButton(onClick = { onHide(true) }) {
+            TextButton(onClick = onHide) {
                 Text(stringResource(R.string.references_hide))
             }
         }
@@ -161,7 +170,7 @@ private fun PhotoPager(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
+                    .aspectRatio(PHOTO_SHAPE)
                     .clip(RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )

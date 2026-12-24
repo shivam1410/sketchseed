@@ -218,6 +218,8 @@ fun TodayScreen(
                             prompt = mode.daily.prompt,
                             state = references,
                             onLoad = viewModel.references::load,
+                            onRefetch = viewModel.references::refetch,
+                            openByDefault = true,
                             onOpenPage = openLink,
                         )
                     },

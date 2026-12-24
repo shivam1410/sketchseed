@@ -118,6 +118,7 @@ fun RandomScreen(
                 prompt = prompt,
                 state = references,
                 onLoad = viewModel.references::load,
+                onRefetch = viewModel.references::refetch,
                 onOpenPage = { url ->
                     if (!ReferenceSearch.open(context, url.toUri())) {
                         scope.launch { snackbar.showSnackbar(noBrowser) }

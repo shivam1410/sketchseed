@@ -3,6 +3,15 @@
 What changed in Sketch Seed, newest first. Every version installs over the one before and
 keeps your sketches. Dates are UTC.
 
+## [2.10.0] - 2026-12-24
+
+### Added
+- *Refetch* finds three other reference photos.
+
+### Changed
+- Reference photos open by themselves on the home screen, so the subject is sent to Openverse
+  without a tap.
+
 ## [2.9.1] - 2026-12-24
 
 ### Fixed
@@ -162,6 +171,7 @@ keeps your sketches. Dates are UTC.
 
 Versions 1.0 to 1.3.1 are described on the [releases page].
 
+[2.10.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.10.0
 [2.9.1]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.1
 [2.9.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.9.0
 [2.8.0]: https://github.com/shivam1410/sketchseed/releases/tag/v2.8.0

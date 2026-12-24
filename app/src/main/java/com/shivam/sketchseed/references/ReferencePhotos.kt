@@ -74,9 +74,9 @@ private data class PhotoDto(
 class ReferenceClient(private val http: OkHttpClient = updateHttpClient()) {
 
     /** @return null when the search did not complete, empty when it found nothing. */
-    suspend fun search(subject: String): List<ReferencePhoto>? = withContext(Dispatchers.IO) {
+    suspend fun search(subject: String, page: Int): List<ReferencePhoto>? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url(searchUrl(subject))
+            .url(searchUrl(subject, page))
             .header("User-Agent", "SketchSeed/${BuildConfig.VERSION_NAME}")
             .build()
 
@@ -103,10 +103,11 @@ class ReferenceClient(private val http: OkHttpClient = updateHttpClient()) {
          * Not narrowed to the "photograph" category: most photos have none, so asking for it
          * drops the best matches. "A bottle" found a bottling house, a fly and a train.
          */
-        fun searchUrl(subject: String): HttpUrl = ReferencePhoto.API.toHttpUrl().newBuilder()
+        fun searchUrl(subject: String, page: Int): HttpUrl = ReferencePhoto.API.toHttpUrl().newBuilder()
             .addPathSegment("")
             .addQueryParameter("q", subject)
             .addQueryParameter("page_size", PHOTOS.toString())
+            .addQueryParameter("page", page.toString())
             .build()
     }
 }

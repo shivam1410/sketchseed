@@ -257,7 +257,7 @@
     <string name="references_hide">Hide and draw from memory</string>
     <string name="references_none">No photos found for this one.</string>
     <string name="references_failed">Couldn\'t load photos.</string>
-    <string name="references_retry">Try again</string>
+    <string name="references_refetch">Refetch</string>
 
     <string name="journey_stat_sketches">Sketches</string>
     <string name="journey_stat_rounds">Sessions</string>

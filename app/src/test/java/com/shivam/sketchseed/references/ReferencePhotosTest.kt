@@ -48,9 +48,10 @@ class ReferencePhotosTest {
 
     @Test
     fun `a search sends the subject and does not narrow by category`() {
-        val url = ReferenceClient.searchUrl("a bottle")
+        val url = ReferenceClient.searchUrl("a bottle", page = 2)
 
         assertEquals("a bottle", url.queryParameter("q"))
-        assertEquals(setOf("q", "page_size"), url.queryParameterNames)
+        assertEquals("2", url.queryParameter("page"))
+        assertEquals(setOf("q", "page_size", "page"), url.queryParameterNames)
     }
 }

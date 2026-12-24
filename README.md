@@ -83,14 +83,15 @@ decided once, when it's written, and never re-derived.
 
 ## Reference photos
 
-The real object is the best reference, so photos are only fetched when you ask. Then the app
-shows three from [Openverse](https://openverse.org), a catalogue of openly licensed images,
-with the title, author and licence under each. *Hide and draw from memory* puts them
-away, and *Show ref* brings them back.
+Today's subject opens with three photos from [Openverse](https://openverse.org), a catalogue of
+openly licensed images, with the title, author and licence under each. *Refetch* finds three
+others. *Hide and draw from memory* puts them away, and *Show ref* brings them back. A random
+sketch only fetches them when you ask.
 
 Nearly all are photographs, which suits the practice: looking at the thing and not copying
 someone else's lines. The search is not limited to images labelled as photographs, because most
 photos carry no label and the best matches would be missed. Only the subject is sent, with no key and no account.
+Openverse allows each internet connection a limited number of searches a day; past that, photos fail until the next day.
 Pinterest and Google Images are one tap away, right beside it.
 
 For an open subject such as *something with a lid*, tap what you found first: a jar, a teapot.
