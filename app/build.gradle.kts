@@ -15,8 +15,8 @@ android {
         // the package-installer session flow the update check hands off to.
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "2.9.1"
+        versionCode = 23
+        versionName = "2.10.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
